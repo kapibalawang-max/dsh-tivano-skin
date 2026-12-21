@@ -166,6 +166,8 @@ body[data-tivano-skin] {
   --dsw-alias-state-business-tertiary: var(--tv-accent-soft) !important;
   --dsw-alias-link: var(--tv-link) !important;
   --dsw-alias-trajectory-accent: var(--tv-accent) !important;
+  --dsw-alias-label-deep-diving: color-mix(in srgb, var(--tv-accent) 70%, var(--tv-ink)) !important;
+  --dsw-alias-label-deep-diving-shimmer: color-mix(in srgb, var(--tv-accent) 35%, var(--tv-ink)) !important;
   --dsw-alias-button-info-fill: var(--tv-accent) !important;
   --dsw-alias-button-info-hover: color-mix(in srgb, var(--tv-accent) 86%, white) !important;
   --dsw-alias-interactive-bg-hover-accent: var(--tv-accent-soft) !important;
