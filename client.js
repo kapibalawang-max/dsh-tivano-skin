@@ -650,8 +650,9 @@ body[data-tivano-skin] [class*="_sidebarCol"] [class*="_panelList"] > [class*="_
 body[data-tivano-skin] .tvp {
   display: flex;
   flex-direction: column;
-  max-width: 720px;
-  padding: 4px 16px 32px;
+  gap: 12px;
+  max-width: 680px;
+  padding: 4px 16px 40px;
   box-sizing: border-box;
   color: var(--dsw-alias-label-primary);
   font-size: 14px;
@@ -659,26 +660,47 @@ body[data-tivano-skin] .tvp {
 }
 
 body[data-tivano-skin] .tvp-title {
-  margin: 0 0 16px;
+  margin: 0 4px 2px;
   font-size: 20px;
   font-weight: 600;
   line-height: 28px;
+  letter-spacing: -0.01em;
 }
 
-body[data-tivano-skin] .tvp-section {
+body[data-tivano-skin] .tvp-error {
   display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 16px 0;
-  border-top: 0.5px solid var(--tv-border);
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: color-mix(in srgb, rgb(229 72 77) 12%, var(--tv-card));
+  border: 0.5px solid color-mix(in srgb, rgb(229 72 77) 35%, transparent);
+  color: var(--dsw-alias-label-primary);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+body[data-tivano-skin] .tvp-card {
+  padding: 4px 16px;
+  border: 0.5px solid var(--tv-border);
+  border-radius: 16px;
+  background: var(--tv-card);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.03);
+}
+
+body[data-tivano-skin][data-tivano-appearance="dark"] .tvp-card {
+  background: var(--tv-layer-1);
+  box-shadow: none;
 }
 
 body[data-tivano-skin] .tvp-section-title {
   margin: 0;
-  font-size: 13px;
+  padding: 14px 0 4px;
+  font-size: 12px;
   font-weight: 600;
   line-height: 18px;
-  color: var(--dsw-alias-label-secondary);
+  letter-spacing: 0.02em;
+  color: var(--dsw-alias-label-tertiary);
 }
 
 body[data-tivano-skin] .tvp-row {
@@ -686,7 +708,23 @@ body[data-tivano-skin] .tvp-row {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  min-height: 32px;
+  min-height: 52px;
+  padding: 10px 0;
+  box-sizing: border-box;
+}
+
+body[data-tivano-skin] .tvp-row + .tvp-row {
+  border-top: 0.5px solid var(--tv-border);
+}
+
+body[data-tivano-skin] .tvp-row:last-child {
+  padding-bottom: 14px;
+}
+
+body[data-tivano-skin] .tvp-row-stack {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
 }
 
 body[data-tivano-skin] .tvp-label {
@@ -696,64 +734,130 @@ body[data-tivano-skin] .tvp-label {
   min-width: 0;
 }
 
-body[data-tivano-skin] .tvp-name { color: var(--dsw-alias-label-primary); }
+body[data-tivano-skin] .tvp-name { color: var(--dsw-alias-label-primary); font-weight: 500; }
 body[data-tivano-skin] .tvp-desc { font-size: 12px; line-height: 17px; color: var(--dsw-alias-label-tertiary); }
 
-body[data-tivano-skin] .tvp-range-wrap { display: flex; align-items: center; gap: 10px; flex: none; }
-body[data-tivano-skin] .tvp-range { width: 170px; height: 18px; margin: 0; padding: 0; accent-color: var(--tv-accent); background: transparent; border: 0; }
-body[data-tivano-skin] .tvp-value { width: 40px; text-align: right; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--dsw-alias-label-secondary); }
+/* range: thin track, accent fill, soft thumb */
+body[data-tivano-skin] .tvp-range-wrap { display: flex; align-items: center; gap: 12px; flex: none; }
+body[data-tivano-skin] .tvp-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 200px;
+  height: 20px;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  --tvp-fill: var(--tv-accent);
+}
+body[data-tivano-skin] .tvp-range::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--tv-accent) var(--tvp-pct, 0%), var(--tv-layer-3) var(--tvp-pct, 0%));
+}
+body[data-tivano-skin] .tvp-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  margin-top: -6px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.14), 0 1px 3px rgb(0 0 0 / 0.18);
+  transition: transform 150ms ease-out;
+}
+body[data-tivano-skin] .tvp-range:active::-webkit-slider-thumb { transform: scale(1.12); }
+body[data-tivano-skin] .tvp-range::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--tv-accent) var(--tvp-pct, 0%), var(--tv-layer-3) var(--tvp-pct, 0%));
+}
+body[data-tivano-skin] .tvp-range::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.14), 0 1px 3px rgb(0 0 0 / 0.18);
+}
+body[data-tivano-skin] .tvp-value {
+  min-width: 40px;
+  text-align: right;
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--dsw-alias-label-secondary);
+}
 
+/* segmented control */
 body[data-tivano-skin] .tvp-seg {
   display: inline-flex;
   gap: 2px;
-  padding: 2px;
-  border-radius: 8px;
+  padding: 3px;
+  border-radius: 10px;
   background: var(--tv-layer-2);
   flex: none;
 }
-
 body[data-tivano-skin] .tvp-seg button {
+  min-width: 56px;
   height: 26px;
   padding: 0 12px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 7px;
   background: transparent;
   color: var(--dsw-alias-label-secondary);
   font: inherit;
   font-size: 12px;
   line-height: 18px;
   cursor: pointer;
+  transition: background-color 150ms ease-out, color 150ms ease-out;
 }
-
+body[data-tivano-skin] .tvp-seg button:hover { color: var(--dsw-alias-label-primary); }
 body[data-tivano-skin] .tvp-seg button[aria-pressed="true"] {
   background: var(--tv-card);
   color: var(--dsw-alias-label-primary);
-  box-shadow: 0 0 0 0.5px var(--tv-border);
+  box-shadow: 0 0 0 0.5px var(--tv-border), 0 1px 2px rgb(0 0 0 / 0.08);
 }
 
-body[data-tivano-skin] .tvp-swatches { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; max-width: 400px; flex: none; }
-
+/* accent swatches */
+body[data-tivano-skin] .tvp-swatches {
+  display: grid;
+  grid-template-columns: repeat(6, 34px);
+  gap: 10px;
+  justify-content: start;
+}
 body[data-tivano-skin] .tvp-swatch {
-  width: 22px;
-  height: 22px;
+  position: relative;
+  width: 34px;
+  height: 34px;
   padding: 0;
   border: 0;
-  border-radius: 50%;
+  border-radius: 10px;
   cursor: pointer;
-  box-shadow: 0 0 0 0.5px var(--tv-border-strong);
+  box-shadow: inset 0 0 0 0.5px rgb(0 0 0 / 0.12);
+  transition: transform 150ms ease-out;
 }
-
+body[data-tivano-skin] .tvp-swatch:hover { transform: scale(1.06); }
+body[data-tivano-skin] .tvp-swatch svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: #fff;
+  opacity: 0;
+}
 body[data-tivano-skin] .tvp-swatch[aria-checked="true"] {
-  box-shadow: 0 0 0 2px var(--tv-canvas), 0 0 0 3.5px var(--tv-accent);
+  box-shadow: inset 0 0 0 0.5px rgb(0 0 0 / 0.12), 0 0 0 2px var(--tv-card), 0 0 0 3.5px var(--tv-accent);
 }
+body[data-tivano-skin] .tvp-swatch[aria-checked="true"] svg { opacity: 1; }
 
-body[data-tivano-skin] .tvp-wall { display: flex; align-items: center; gap: 12px; flex: none; }
-
+/* wallpaper */
+body[data-tivano-skin] .tvp-wall { display: flex; align-items: center; gap: 14px; }
 body[data-tivano-skin] .tvp-wall-preview {
-  width: 104px;
-  height: 60px;
-  border-radius: 8px;
-  border: 0.5px solid var(--tv-border);
+  width: 120px;
+  height: 72px;
+  flex: none;
+  border-radius: 10px;
+  border: 0.5px dashed var(--tv-border-strong);
   background: var(--tv-layer-2) center / cover no-repeat;
   display: flex;
   align-items: center;
@@ -762,23 +866,30 @@ body[data-tivano-skin] .tvp-wall-preview {
   color: var(--dsw-alias-label-tertiary);
   font-size: 12px;
 }
-
-body[data-tivano-skin] .tvp-wall-actions { display: flex; align-items: center; gap: 8px; }
+body[data-tivano-skin] .tvp-wall-preview[data-has="1"] {
+  border-style: solid;
+  border-color: var(--tv-border);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.10);
+}
+body[data-tivano-skin] .tvp-wall-actions { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 
 body[data-tivano-skin] .tvp-btn {
   height: 28px;
   padding: 0 12px;
   border: 0.5px solid var(--tv-border-strong);
-  border-radius: 7px;
-  background: transparent;
+  border-radius: 8px;
+  background: var(--tv-card);
   color: var(--dsw-alias-label-primary);
   font: inherit;
   font-size: 12px;
   line-height: 18px;
+  font-weight: 500;
   cursor: pointer;
+  transition: background-color 150ms ease-out;
 }
-
 body[data-tivano-skin] .tvp-btn:hover { background: var(--tv-hover); }
+body[data-tivano-skin] .tvp-btn-quiet { border-color: transparent; color: var(--dsw-alias-label-secondary); background: transparent; }
+body[data-tivano-skin] .tvp-btn-quiet:hover { background: var(--tv-hover); color: var(--dsw-alias-label-primary); }
 
 body[data-tivano-skin] .tvp .tvp-btn:focus-visible,
 body[data-tivano-skin] .tvp .tvp-swatch:focus-visible,
@@ -786,6 +897,13 @@ body[data-tivano-skin] .tvp .tvp-seg button:focus-visible,
 body[data-tivano-skin] .tvp .tvp-range:focus-visible {
   outline: 2px solid var(--tv-accent);
   outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body[data-tivano-skin] .tvp-swatch,
+  body[data-tivano-skin] .tvp-seg button,
+  body[data-tivano-skin] .tvp-btn,
+  body[data-tivano-skin] .tvp-range::-webkit-slider-thumb { transition: none; }
 }
 `
 
@@ -1170,10 +1288,18 @@ body[data-tivano-skin] .tvp .tvp-range:focus-visible {
         patch({ wallpaper: data })
       }
       const transparency = Math.max(0, Math.min(100, Number(state.transparency) || 0))
+      const check = h('svg', { viewBox: '0 0 20 20', fill: 'none', 'aria-hidden': 'true' },
+        h('path', { d: 'M4.5 10.5l3.6 3.6 7.4-8', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }))
+      const seg = (label, options, value, onPick) => h('div', { className: 'tvp-seg', role: 'group', 'aria-label': label },
+        options.map(([id, text]) => h('button', {
+          key: id, type: 'button',
+          'aria-pressed': value === id ? 'true' : 'false',
+          onClick: () => onPick(id),
+        }, text)))
       return h('div', { className: 'tvp' },
         h('h2', { className: 'tvp-title' }, 'Tivano'),
-        error && h('div', { role: 'alert', style: { position: 'sticky', top: 0, zIndex: 1, padding: '8px', background: 'var(--tv-layer-2)' } }, error),
-        h('section', { className: 'tvp-section' },
+        error && h('div', { className: 'tvp-error', role: 'alert' }, error),
+        h('section', { className: 'tvp-card' },
           h('h3', { className: 'tvp-section-title' }, '窗口'),
           h('div', { className: 'tvp-row' },
             h('div', { className: 'tvp-label' },
@@ -1183,44 +1309,31 @@ body[data-tivano-skin] .tvp .tvp-range:focus-visible {
               h('input', {
                 type: 'range', min: 0, max: 100, step: 1, value: transparency,
                 className: 'tvp-range', 'aria-label': '透明度',
+                style: { '--tvp-pct': transparency + '%' },
                 onChange: event => patch({ transparency: Number(event.target.value) }),
               }),
               h('span', { className: 'tvp-value' }, transparency + '%')))),
-        h('section', { className: 'tvp-section' },
+        h('section', { className: 'tvp-card' },
           h('h3', { className: 'tvp-section-title' }, '对话区'),
           h('div', { className: 'tvp-row' },
-            h('div', { className: 'tvp-label' }, h('span', { className: 'tvp-name' }, '会话导航条')),
-            h('div', { className: 'tvp-seg', role: 'group', 'aria-label': '会话导航条' },
-              [['on', '显示'], ['off', '隐藏']].map(([id, label]) =>
-                h('button', {
-                  key: id, type: 'button',
-                  'aria-pressed': (state.nav !== false ? 'on' : 'off') === id ? 'true' : 'false',
-                  onClick: () => patch({ nav: id === 'on' }),
-                }, label)))),
+            h('div', { className: 'tvp-label' },
+              h('span', { className: 'tvp-name' }, '会话导航条'),
+              h('span', { className: 'tvp-desc' }, '对话旁的轮次导航')),
+            seg('会话导航条', [['on', '显示'], ['off', '隐藏']], state.nav !== false ? 'on' : 'off', id => patch({ nav: id === 'on' }))),
           h('div', { className: 'tvp-row' },
             h('div', { className: 'tvp-label' },
               h('span', { className: 'tvp-name' }, '对话区宽度'),
               h('span', { className: 'tvp-desc' }, '全宽时左右各留 20 像素')),
-            h('div', { className: 'tvp-seg', role: 'group', 'aria-label': '对话区宽度' },
-              [['default', '默认'], ['full', '全宽']].map(([id, label]) =>
-                h('button', {
-                  key: id, type: 'button',
-                  'aria-pressed': (state.width === 'full' ? 'full' : 'default') === id ? 'true' : 'false',
-                  onClick: () => patch({ width: id }),
-                }, label))))),
-        h('section', { className: 'tvp-section' },
+            seg('对话区宽度', [['default', '默认'], ['full', '全宽']], state.width === 'full' ? 'full' : 'default', id => patch({ width: id })))),
+        h('section', { className: 'tvp-card' },
           h('h3', { className: 'tvp-section-title' }, '外观与强调色'),
           h('div', { className: 'tvp-row' },
             h('div', { className: 'tvp-label' }, h('span', { className: 'tvp-name' }, '外观')),
-            h('div', { className: 'tvp-seg', role: 'group', 'aria-label': '外观' },
-              [['system', '跟随系统'], ['light', '浅色'], ['dark', '深色']].map(([id, label]) =>
-                h('button', {
-                  key: id, type: 'button',
-                  'aria-pressed': state.appearance === id ? 'true' : 'false',
-                  onClick: () => patch({ appearance: id }),
-                }, label)))),
-          h('div', { className: 'tvp-row' },
-            h('div', { className: 'tvp-label' }, h('span', { className: 'tvp-name' }, '强调色'), h('span', { className: 'tvp-desc' }, (ACCENTS.find(item => item.id === state.accent) || ACCENTS[0]).name)),
+            seg('外观', [['system', '跟随系统'], ['light', '浅色'], ['dark', '深色']], state.appearance, id => patch({ appearance: id }))),
+          h('div', { className: 'tvp-row tvp-row-stack' },
+            h('div', { className: 'tvp-label' },
+              h('span', { className: 'tvp-name' }, '强调色'),
+              h('span', { className: 'tvp-desc' }, (ACCENTS.find(item => item.id === state.accent) || ACCENTS[0]).name)),
             h('div', { className: 'tvp-swatches', role: 'radiogroup', 'aria-label': '强调色' },
               ACCENTS.map(accent => h('button', {
                 key: accent.id, type: 'button', role: 'radio',
@@ -1229,42 +1342,35 @@ body[data-tivano-skin] .tvp .tvp-range:focus-visible {
                 className: 'tvp-swatch',
                 style: { background: (document.body && document.body.getAttribute('data-tivano-appearance') === 'dark') ? accent.dark : accent.light },
                 onClick: () => patch({ accent: accent.id }),
-              }))))),
-        h('section', { className: 'tvp-section' },
+              }, check))))),
+        h('section', { className: 'tvp-card' },
           h('h3', { className: 'tvp-section-title' }, '壁纸'),
-          h('div', { className: 'tvp-row' },
-            h('div', {
-              className: 'tvp-wall',
-            },
+          h('div', { className: 'tvp-row tvp-row-stack' },
+            h('div', { className: 'tvp-wall' },
               h('div', {
                 className: 'tvp-wall-preview',
+                'data-has': state.wallpaper ? '1' : '0',
                 style: state.wallpaper ? { backgroundImage: 'url("' + state.wallpaper + '")' } : undefined,
-              }, state.wallpaper ? null : '未设置壁纸')),
-            h('div', { className: 'tvp-wall-actions' },
-              h('button', {
-                type: 'button', className: 'tvp-btn',
-                onClick: () => fileRef.current && fileRef.current.click(),
-              }, state.wallpaper ? '更换图片' : '选择图片'),
-              state.wallpaper
-                ? h('button', { type: 'button', className: 'tvp-btn', onClick: () => patch({ wallpaper: '' }) }, '移除壁纸')
-                : null,
-              h('input', {
-                ref: fileRef, type: 'file', accept: 'image/*',
-                style: { display: 'none' }, onChange: onPickFile,
-              })))),
-        h('section', { className: 'tvp-section' },
+              }, state.wallpaper ? null : '未设置壁纸'),
+              h('div', { className: 'tvp-wall-actions' },
+                h('button', {
+                  type: 'button', className: 'tvp-btn',
+                  onClick: () => fileRef.current && fileRef.current.click(),
+                }, state.wallpaper ? '更换图片' : '选择图片'),
+                state.wallpaper
+                  ? h('button', { type: 'button', className: 'tvp-btn tvp-btn-quiet', onClick: () => patch({ wallpaper: '' }) }, '移除壁纸')
+                  : null,
+                h('input', {
+                  ref: fileRef, type: 'file', accept: 'image/*',
+                  style: { display: 'none' }, onChange: onPickFile,
+                }))))),
+        h('section', { className: 'tvp-card' },
           h('h3', { className: 'tvp-section-title' }, '天气窗'),
           h('div', { className: 'tvp-row' },
             h('div', { className: 'tvp-label' },
               h('span', { className: 'tvp-name' }, '侧栏天气窗'),
               h('span', { className: 'tvp-desc' }, '等你回复时起风，完成时放晴，失败时下雨')),
-            h('div', { className: 'tvp-seg', role: 'group', 'aria-label': '天气窗' },
-              [['on', '舷窗'], ['off', '关闭']].map(([id, label]) =>
-                h('button', {
-                  key: id, type: 'button',
-                  'aria-pressed': (state.weather ? 'on' : 'off') === id ? 'true' : 'false',
-                  onClick: () => patch({ weather: id === 'on' }),
-                }, label))))))
+            seg('天气窗', [['on', '舷窗'], ['off', '关闭']], state.weather ? 'on' : 'off', id => patch({ weather: id === 'on' })))))
     }
 
     function mount() {
