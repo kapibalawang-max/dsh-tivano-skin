@@ -22,7 +22,7 @@ window.__ModuleLoader__.load({
     ]
     let settings = loadSettings()
     let weatherEl = null
-    let pollTimer = null
+    let weatherTimer = null
 
     function loadSettings() {
       try {
@@ -38,10 +38,6 @@ window.__ModuleLoader__.load({
       } catch {
         return { ...DEFAULTS }
       }
-    }
-
-    function saveSettings() {
-      try { localStorage.setItem(STORE_KEY, JSON.stringify(settings)) } catch {}
     }
 
     const CSS = `
@@ -196,6 +192,10 @@ body[data-tivano-skin] > #root {
 }
 
 /* ---------- frame: one canvas behind sidebar, content and right sidebar ---------- */
+body[data-tivano-skin][data-tivano-wallpaper="on"] {
+  --tv-window-canvas: color-mix(in srgb, var(--tv-canvas) calc(var(--tv-window-alpha, 1) * 65%), transparent);
+}
+
 body[data-tivano-skin] [class*="_frame"]:has(> [data-rightbar-col]) {
   background: var(--tv-window-canvas) !important;
   background-image: none !important;
@@ -800,16 +800,7 @@ body[data-tivano-skin] .tvp .tvp-range:focus-visible {
       }
     }
 
-    const WEATHER_STRENGTH = { idle: 0, done: 1, failed: 2, awaiting: 3 }
-    let weatherState = 'idle'
-    let weatherMode = ''
-    let weatherPeriodName = ''
-    let weatherHoldState = null
-    let weatherHoldUntil = 0
-    let weatherLastRunning = false
-    let weatherLastLive = 'idle'
-    let weatherLastFailure = null
-    let weatherInitialized = false
+    const weatherSessions = new Map()
     let weatherPreloaded = false
 
     function weatherPeriod(now) {
@@ -835,7 +826,6 @@ body[data-tivano-skin] .tvp .tvp-range:focus-visible {
     let weatherAnimKey = ''
     let weatherAnimSeq = 0
     let weatherReduceMotion = false
-    let weatherLoadedState = null
 
     function weatherReducedMotion() {
       try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches } catch { return false }
@@ -854,14 +844,32 @@ body[data-tivano-skin] .tvp .tvp-range:focus-visible {
         .finally(() => { weatherAnimPending.delete(key) })
     }
 
-    function liveWeatherState() {
-      if (document.querySelector('[data-approval-key], [data-question-key]')) return 'awaiting'
-      const failure = document.querySelector('[data-failed], [class*="_turnErrorRow"]')
-      if (failure && failure !== weatherLastFailure) {
-        weatherLastFailure = failure
-        if (weatherInitialized) return 'failed'
-      }
+    function turnWeather(reason) {
+      if (reason === 'completed') return 'done'
+      if (['error', 'interrupted', 'max-tokens', 'blocked'].includes(reason)) return 'failed'
       return 'idle'
+    }
+
+    function WeatherStatus({ sessionId, useChat, useSessionStatus }) {
+      const turn = useChat(s => s.timeline.turnOrder.at(-1))
+      const reason = useChat(s => s.timeline.turns.get(s.timeline.turnOrder.at(-1))?.end?.data.reason.kind)
+      const awaiting = useSessionStatus(s => !!s.get(sessionId)?.pendingInteraction)
+      const previous = React.useRef(null)
+      React.useEffect(() => {
+        const last = previous.current
+        // A history load or a session switch is not a new completion.
+        const sameTurn = last && last.sessionId === sessionId && last.turn === turn
+        const until = sameTurn && reason && !awaiting
+          ? (last.reason === reason ? last.until : Date.now() + 8000) : 0
+        const entry = { sessionId, turn, reason, awaiting, until }
+        previous.current = entry
+        weatherSessions.set(sessionId, entry)
+        updateWeather()
+        return () => {
+          if (weatherSessions.get(sessionId) === entry) weatherSessions.delete(sessionId)
+        }
+      }, [sessionId, turn, reason, awaiting])
+      return null
     }
 
     function cleanupWeatherVideo(video) {
@@ -931,7 +939,8 @@ body[data-tivano-skin] .tvp .tvp-range:focus-visible {
       incoming.onerror = () => {
         if (weatherIncoming === incoming) weatherIncoming = null
         cleanupWeatherVideo(incoming)
-        if (weatherEl && !weatherVideo && !weatherIncoming) {
+        if (weatherEl && seq === weatherAnimSeq) {
+          stopWeatherVideos()
           weatherEl.style.backgroundImage = 'url("' + poster + '")'
         }
       }
@@ -963,13 +972,17 @@ body[data-tivano-skin] .tvp .tvp-range:focus-visible {
         fetch(weatherAnimUrl(state, period, mode))
           .then(res => { if (!res.ok) throw new Error('weather asset ' + res.status); return res.arrayBuffer() })
           .then(buf => {
-            if (seq !== weatherAnimSeq) return
+            if (seq !== weatherAnimSeq || !weatherEl) return
             const url = URL.createObjectURL(new Blob([buf], { type: 'video/webm' }))
             weatherAnimCache.set(key, url)
             weatherAnimPending.delete(key)
             transitionWeatherAnimation(url, poster, seq)
           })
-          .catch(() => {})
+          .catch(() => {
+            if (!weatherEl || seq !== weatherAnimSeq) return
+            stopWeatherVideos()
+            weatherEl.style.backgroundImage = 'url("' + poster + '")'
+          })
       }
       // Warm the other states of this sky period so switching is instant.
       for (const other of ['idle', 'awaiting', 'done', 'failed']) {
@@ -1034,7 +1047,8 @@ body[data-tivano-skin] .tvp .tvp-range:focus-visible {
           weatherEl = null
           weatherVideo = null
           weatherAnimKey = ''
-          weatherLoadedState = null
+          ++weatherAnimSeq
+          window.clearTimeout(weatherTimer)
         }
         return
       }
@@ -1057,28 +1071,14 @@ body[data-tivano-skin] .tvp .tvp-range:focus-visible {
     function updateWeather() {
       if (!weatherEl) return
       const now = Date.now()
-      const running = !!document.querySelector('[data-chat-running]')
-      const live = liveWeatherState()
-      if (weatherInitialized && weatherLastRunning && !running && WEATHER_STRENGTH[live] < WEATHER_STRENGTH.done) {
-        weatherHoldState = 'done'
-        weatherHoldUntil = now + 8000
-      }
-      weatherLastRunning = running
-      if (live === 'awaiting') {
-        weatherHoldState = null
-        weatherHoldUntil = 0
-      } else if (live === 'failed' && weatherLastLive !== 'failed') {
-        weatherHoldState = 'failed'
-        weatherHoldUntil = now + 8000
-      }
-      weatherLastLive = live
-      if (weatherHoldState && now >= weatherHoldUntil) {
-        weatherHoldState = null
-        weatherHoldUntil = 0
-      }
-      let state = live
-      if (weatherHoldState && WEATHER_STRENGTH[live] < WEATHER_STRENGTH[weatherHoldState]) state = weatherHoldState
-      weatherInitialized = true
+      const view = document.querySelector('[data-conversation-content]:not([data-conversation-variant="embedded"])')
+      const entry = weatherSessions.get(view?.getAttribute('data-conversation-session'))
+      const holding = entry && entry.until > now
+      const state = entry?.awaiting ? 'awaiting' : holding ? turnWeather(entry.reason) : 'idle'
+      const next = new Date(now)
+      next.setHours([5, 8, 17, 20, 29].find(hour => hour > next.getHours()), 0, 0, 0)
+      window.clearTimeout(weatherTimer)
+      weatherTimer = window.setTimeout(updateWeather, Math.min(next.getTime(), holding ? entry.until : Infinity) - now)
       const mode = (document.body && document.body.getAttribute('data-tivano-appearance') === 'dark') ? 'dark' : 'light'
       const period = weatherPeriod()
       preloadWeather(mode)
@@ -1103,7 +1103,6 @@ body[data-tivano-skin] .tvp .tvp-range:focus-visible {
         body.removeAttribute('data-tivano-wallpaper')
       }
       ensureWeather()
-      updateWeather()
     }
 
     function compressWallpaper(file) {
@@ -1123,8 +1122,11 @@ body[data-tivano-skin] .tvp .tvp-range:focus-visible {
             canvas.width = Math.max(1, Math.round((img.width || 1) * scale))
             canvas.height = Math.max(1, Math.round((img.height || 1) * scale))
             const ctx = canvas.getContext('2d')
-            if (ctx) ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
-            resolve(canvas.toDataURL('image/jpeg', 0.82))
+            if (!ctx) throw new Error('canvas unavailable')
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+            const data = canvas.toDataURL('image/jpeg', 0.82)
+            if (data === 'data:,') throw new Error('empty wallpaper')
+            resolve(data)
           } catch (error) {
             reject(error)
           }
@@ -1136,11 +1138,21 @@ body[data-tivano-skin] .tvp .tvp-range:focus-visible {
 
     function TivanoSettingsPage() {
       const [state, setState] = React.useState(() => ({ ...settings }))
+      const [error, setError] = React.useState('')
       const fileRef = React.useRef(null)
       const patch = next => {
-        settings = { ...settings, ...next }
+        const candidate = { ...settings, ...next }
+        try {
+          localStorage.setItem(STORE_KEY, JSON.stringify(candidate))
+        } catch (err) {
+          setError(err?.name === 'QuotaExceededError'
+            ? '存储空间不足，未保存。请换一张较小的图片或清理空间后重试。'
+            : '无法保存设置，已保留原设置。请检查本地存储权限。')
+          return
+        }
+        setError('')
+        settings = candidate
         setState(settings)
-        saveSettings()
         applyAll()
       }
       const onPickFile = async event => {
@@ -1148,14 +1160,19 @@ body[data-tivano-skin] .tvp .tvp-range:focus-visible {
         const file = input.files && input.files[0]
         input.value = ''
         if (!file) return
+        let data
         try {
-          const data = await compressWallpaper(file)
-          patch({ wallpaper: data })
-        } catch {}
+          data = await compressWallpaper(file)
+        } catch {
+          setError('无法读取这张图片，已保留原壁纸。请换一张图片。')
+          return
+        }
+        patch({ wallpaper: data })
       }
       const transparency = Math.max(0, Math.min(100, Number(state.transparency) || 0))
       return h('div', { className: 'tvp' },
         h('h2', { className: 'tvp-title' }, 'Tivano'),
+        error && h('div', { role: 'alert', style: { position: 'sticky', top: 0, zIndex: 1, padding: '8px', background: 'var(--tv-layer-2)' } }, error),
         h('section', { className: 'tvp-section' },
           h('h3', { className: 'tvp-section-title' }, '窗口'),
           h('div', { className: 'tvp-row' },
@@ -1265,19 +1282,55 @@ body[data-tivano-skin] .tvp .tvp-range:focus-visible {
       const onMq = () => { if (settings.appearance === 'system') applyAll() }
       try { mq?.addEventListener('change', onMq) } catch {}
       applyAll()
+      const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
+      motion.addEventListener('change', updateWeather)
+      document.addEventListener('visibilitychange', updateWeather)
+      const sizes = new ResizeObserver(positionComposerStats)
+      const watchComposer = () => {
+        sizes.disconnect()
+        const card = document.querySelector('[data-composer-card]')
+        if (!card) return
+        sizes.observe(card)
+        for (const part of card.querySelectorAll(':scope > [class*="_row"] > :is([class*="_tools"], [class*="_trailing"])')) sizes.observe(part)
+        positionComposerStats()
+      }
       syncPanelTabs()
-      positionComposerStats()
-      const onResize = () => { positionComposerStats() }
-      window.addEventListener('resize', onResize)
-      pollTimer = window.setInterval(() => { ensureWeather(); updateWeather(); syncPanelTabs(); positionComposerStats() }, 900)
-      setTimeout(positionComposerStats, 300)
-      setTimeout(positionComposerStats, 1200)
-      return () => {
-        if (pollTimer) {
-          window.clearInterval(pollTimer)
-          pollTimer = null
+      watchComposer()
+      const sidebar = '[class*="_sidebarCol"], [class*="_logoRow"], [class*="_newSessionRow"], [class*="_scrollRegion"], [data-conversation-content]'
+      const composer = '[data-composer-card], [data-composer-dock]'
+      const panels = '[class*="_panelList"]'
+      const layout = new MutationObserver(records => {
+        let sky = false, tabs = false, stats = false
+        for (const record of records) {
+          if (record.type === 'attributes') {
+            if (record.attributeName === 'data-conversation-session') sky = true
+            else if (record.target.closest(panels)) tabs = true
+            continue
+          }
+          if (!record.addedNodes.length && !record.removedNodes.length) continue
+          if (record.target.closest('[data-composer-dock]') || record.target.matches('[data-composer-card], [data-composer-card] > [class*="_row"]')) stats = true
+          if (record.target.closest(panels)) tabs = true
+          for (const node of [...record.addedNodes, ...record.removedNodes]) {
+            if (node.nodeType !== 1) continue
+            const affects = selector => node.matches(selector) || node.querySelector(selector)
+            if (affects(sidebar)) sky = true
+            if (affects(panels)) tabs = true
+            if (affects(composer)) stats = true
+          }
         }
-        window.removeEventListener('resize', onResize)
+        if (sky) ensureWeather()
+        if (tabs) syncPanelTabs()
+        if (stats) watchComposer()
+      })
+      layout.observe(document.body, { subtree: true, childList: true, attributeFilter: ['data-conversation-session', 'aria-label'] })
+      return () => {
+        layout.disconnect()
+        sizes.disconnect()
+        motion.removeEventListener('change', updateWeather)
+        document.removeEventListener('visibilitychange', updateWeather)
+        window.clearTimeout(weatherTimer)
+        ++weatherAnimSeq
+        weatherSessions.clear()
         clearComposerStats()
         try { mq?.removeEventListener('change', onMq) } catch {}
         stopWeatherVideos()
@@ -1313,6 +1366,9 @@ body[data-tivano-skin] .tvp .tvp-range:focus-visible {
       apply(ctx) {
         ctx.effect(mount)
         if (ctx.slots?.inject) {
+          ctx.slots.inject('conversation.composer.dock', () => ctx.slots.register({
+            name: 'conversation.composer.dock', id: 'dsh-tivano-weather', order: 18,
+          }, WeatherStatus))
           ctx.slots.inject('settings.section', () => ctx.slots.register({
             name: 'settings.section',
             id: 'dsh-tivano-skin',
