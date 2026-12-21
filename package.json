@@ -1,0 +1,32 @@
+{
+  "name": "dsh-tivano-skin",
+  "version": "0.8.3",
+  "private": true,
+  "type": "module",
+  "description": "Tivano-inspired DSH skin: a rounded sidebar card on a shared near-black canvas, with light and dark palettes.",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./assets/*": "./assets/*"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "locale/*.json",
+    "cordis.patch.yml",
+    "icon.svg",
+    "assets"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": []
+    }
+  }
+}

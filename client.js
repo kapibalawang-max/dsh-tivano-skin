@@ -1,0 +1,1325 @@
+window.__ModuleLoader__.load({
+  id: 'dsh-tivano-skin',
+  factory(require) {
+    const React = require('react')
+    const h = React.createElement
+    const ATTR = 'data-tivano-skin'
+    const STORE_KEY = 'dsh-tivano-skin:settings'
+    const DEFAULTS = { transparency: 0, appearance: 'system', accent: 'system', wallpaper: '', weather: true, nav: true, width: 'default' }
+    const ACCENTS = [
+      { id: 'system', name: '系统强调色', light: 'rgb(135 181 89)', dark: 'rgb(135 181 89)' },
+      { id: 'breeze', name: '牛油果', light: 'rgb(123 165 143)', dark: 'rgb(123 165 143)' },
+      { id: 'everforest', name: '抹茶绿', light: 'rgb(141 161 1)', dark: 'rgb(167 192 128)' },
+      { id: 'matrix', name: '翡翠绿', light: 'rgb(0 161 82)', dark: 'rgb(0 230 118)' },
+      { id: 'nord', name: '冰川蓝', light: 'rgb(94 129 172)', dark: 'rgb(136 192 208)' },
+      { id: 'github', name: '海蓝', light: 'rgb(9 105 218)', dark: 'rgb(68 147 248)' },
+      { id: 'nightOwl', name: '天空蓝', light: 'rgb(72 118 214)', dark: 'rgb(130 170 255)' },
+      { id: 'catppuccin', name: '薰衣草紫', light: 'rgb(136 57 239)', dark: 'rgb(203 166 247)' },
+      { id: 'rosePine', name: '玫瑰粉', light: 'rgb(180 99 122)', dark: 'rgb(235 111 146)' },
+      { id: 'monokai', name: '覆盆子红', light: 'rgb(211 23 95)', dark: 'rgb(249 38 114)' },
+      { id: 'claude', name: '珊瑚红', light: 'rgb(181 101 74)', dark: 'rgb(206 126 100)' },
+      { id: 'ayu', name: '蜂蜜黄', light: 'rgb(201 138 18)', dark: 'rgb(230 180 80)' },
+    ]
+    let settings = loadSettings()
+    let weatherEl = null
+    let pollTimer = null
+
+    function loadSettings() {
+      try {
+        const raw = localStorage.getItem(STORE_KEY)
+        if (!raw) return { ...DEFAULTS }
+        const parsed = JSON.parse(raw)
+        const merged = { ...DEFAULTS, ...(parsed && typeof parsed === 'object' ? parsed : {}) }
+        if (merged.accent === 'green' || merged.accent === 'blue' || merged.accent === 'purple' || merged.accent === 'orange' || merged.accent === 'pink' || merged.accent === 'teal') merged.accent = 'system'
+        if (!ACCENTS.some(item => item.id === merged.accent)) merged.accent = 'system'
+        if (merged.width !== 'default' && merged.width !== 'full') merged.width = 'default'
+        if (merged.nav !== false) merged.nav = true
+        return merged
+      } catch {
+        return { ...DEFAULTS }
+      }
+    }
+
+    function saveSettings() {
+      try { localStorage.setItem(STORE_KEY, JSON.stringify(settings)) } catch {}
+    }
+
+    const CSS = `
+/* ---------- Tivano skin: tokens ---------- */
+body[data-tivano-skin] {
+  /* light: matched to Tivano's solid light look (transparency 0) */
+  --tv-canvas: rgb(255 255 255);
+  --tv-window-canvas: color-mix(in srgb, var(--tv-canvas) calc(var(--tv-window-alpha, 1) * 100%), transparent);
+  --tv-card: rgb(253 253 253);
+  --tv-card-edge: rgb(15 23 42 / 0.05);
+  --tv-card-shadow: 0 4px 14px rgb(0 0 0 / 0.08);
+  --tv-input: rgb(255 255 255);
+  --tv-layer-1: rgb(250 250 250);
+  --tv-layer-2: rgb(242 242 242);
+  --tv-layer-3: rgb(232 232 232);
+  --tv-bubble: color-mix(in srgb, var(--tv-accent) 16%, rgb(232 232 232));
+  --tv-ink: rgb(28 28 30);
+  --tv-ink-2: rgb(107 107 109);
+  --tv-ink-3: rgb(140 140 142);
+  --tv-hover: rgb(0 0 0 / 0.055);
+  --tv-active: rgb(0 0 0 / 0.115);
+  --tv-border: rgb(0 0 0 / 0.08);
+  --tv-border-strong: rgb(0 0 0 / 0.14);
+  --tv-accent: rgb(106 170 82);
+  --tv-accent-soft: color-mix(in srgb, var(--tv-accent) 14%, transparent);
+  --tv-glass: rgb(0 0 0 / 0.045);
+  --tv-glass-hover: rgb(0 0 0 / 0.08);
+  --tv-glass-composer-bg: rgb(255 255 255 / 0.35);
+  --tv-glass-rim-top: rgb(15 23 42 / 0.16);
+  --tv-glass-rim-mid: rgb(15 23 42 / 0.16);
+  --tv-glass-rim-bottom: rgb(15 23 42 / 0.16);
+  --tv-glass-composer-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 12px 30px rgb(0 0 0 / 0.07);
+}
+
+body[data-tivano-skin][data-tivano-appearance="dark"] {
+  /* dark: sampled from Tivano (canvas #040404, card #171717, input #1d1d1d, green #85b258) */
+  --tv-canvas: rgb(4 4 4);
+  --tv-card: rgb(23 23 23);
+  --tv-card-edge: rgb(255 255 255 / 0.10);
+  --tv-card-shadow: 0 4px 14px rgb(0 0 0 / 0.30);
+  --tv-input: rgb(29 29 29);
+  --tv-layer-1: rgb(20 20 20);
+  --tv-layer-2: rgb(29 29 29);
+  --tv-layer-3: rgb(38 38 38);
+  --tv-bubble: color-mix(in srgb, var(--tv-accent) 15%, rgb(30 30 32));
+  --tv-ink: rgb(217 217 217);
+  --tv-ink-2: rgb(148 148 148);
+  --tv-ink-3: rgb(112 112 112);
+  --tv-hover: rgb(255 255 255 / 0.065);
+  --tv-active: rgb(255 255 255 / 0.11);
+  --tv-border: rgb(255 255 255 / 0.08);
+  --tv-border-strong: rgb(255 255 255 / 0.14);
+  --tv-accent: rgb(135 181 89);
+  --tv-accent-soft: color-mix(in srgb, var(--tv-accent) 16%, transparent);
+  --tv-glass: rgb(255 255 255 / 0.06);
+  --tv-glass-hover: rgb(255 255 255 / 0.1);
+  --tv-glass-composer-bg: rgb(120 130 140 / 0.22);
+  --tv-glass-rim-top: rgb(190 206 222 / 0.28);
+  --tv-glass-rim-mid: rgb(171 190 209 / 0.10);
+  --tv-glass-rim-bottom: rgb(190 206 222 / 0.24);
+  --tv-glass-composer-shadow: 0 16px 40px rgb(0 0 0 / 0.4);
+}
+
+body[data-tivano-skin][data-tivano-accent="breeze"] { --tv-accent: rgb(123 165 143); }
+body[data-tivano-skin][data-tivano-accent="everforest"] { --tv-accent: rgb(141 161 1); }
+body[data-tivano-skin][data-tivano-accent="matrix"] { --tv-accent: rgb(0 161 82); }
+body[data-tivano-skin][data-tivano-accent="nord"] { --tv-accent: rgb(94 129 172); }
+body[data-tivano-skin][data-tivano-accent="github"] { --tv-accent: rgb(9 105 218); }
+body[data-tivano-skin][data-tivano-accent="nightOwl"] { --tv-accent: rgb(72 118 214); }
+body[data-tivano-skin][data-tivano-accent="catppuccin"] { --tv-accent: rgb(136 57 239); }
+body[data-tivano-skin][data-tivano-accent="rosePine"] { --tv-accent: rgb(180 99 122); }
+body[data-tivano-skin][data-tivano-accent="monokai"] { --tv-accent: rgb(211 23 95); }
+body[data-tivano-skin][data-tivano-accent="claude"] { --tv-accent: rgb(181 101 74); }
+body[data-tivano-skin][data-tivano-accent="ayu"] { --tv-accent: rgb(201 138 18); }
+body[data-tivano-skin][data-tivano-appearance="dark"][data-tivano-accent="breeze"] { --tv-accent: rgb(123 165 143); }
+body[data-tivano-skin][data-tivano-appearance="dark"][data-tivano-accent="everforest"] { --tv-accent: rgb(167 192 128); }
+body[data-tivano-skin][data-tivano-appearance="dark"][data-tivano-accent="matrix"] { --tv-accent: rgb(0 230 118); }
+body[data-tivano-skin][data-tivano-appearance="dark"][data-tivano-accent="nord"] { --tv-accent: rgb(136 192 208); }
+body[data-tivano-skin][data-tivano-appearance="dark"][data-tivano-accent="github"] { --tv-accent: rgb(68 147 248); }
+body[data-tivano-skin][data-tivano-appearance="dark"][data-tivano-accent="nightOwl"] { --tv-accent: rgb(130 170 255); }
+body[data-tivano-skin][data-tivano-appearance="dark"][data-tivano-accent="catppuccin"] { --tv-accent: rgb(203 166 247); }
+body[data-tivano-skin][data-tivano-appearance="dark"][data-tivano-accent="rosePine"] { --tv-accent: rgb(235 111 146); }
+body[data-tivano-skin][data-tivano-appearance="dark"][data-tivano-accent="monokai"] { --tv-accent: rgb(249 38 114); }
+body[data-tivano-skin][data-tivano-appearance="dark"][data-tivano-accent="claude"] { --tv-accent: rgb(206 126 100); }
+body[data-tivano-skin][data-tivano-appearance="dark"][data-tivano-accent="ayu"] { --tv-accent: rgb(230 180 80); }
+
+body[data-tivano-skin] {
+  color-scheme: light;
+}
+
+body[data-tivano-skin][data-tivano-appearance="dark"] {
+  color-scheme: dark;
+}
+
+body[data-tivano-skin] {
+  --dsw-alias-bg-base: var(--tv-canvas) !important;
+  --dsw-alias-bg-layer-1: var(--tv-layer-1) !important;
+  --dsw-alias-bg-layer-2: var(--tv-layer-2) !important;
+  --dsw-alias-bg-layer-3: var(--tv-layer-3) !important;
+  --dsw-specific-sidebar-fill: var(--tv-card) !important;
+  --dsw-specific-input-major: var(--tv-input) !important;
+  --dsw-specific-bubble: var(--tv-bubble) !important;
+  --dsw-specific-sidebar-nav-item-active: var(--tv-active) !important;
+  --dsw-specific-sidebar-nav-item-active-accent: var(--tv-active) !important;
+  --dsw-specific-sidebar-glass-fill: var(--tv-glass) !important;
+  --dsw-specific-sidebar-glass-collapsed-fill: var(--tv-glass) !important;
+  --dsw-specific-sidebar-glass-hover: var(--tv-glass-hover) !important;
+  --dsw-specific-sidebar-glass-collapsed-hover: var(--tv-glass-hover) !important;
+  --dsw-alias-label-primary: var(--tv-ink) !important;
+  --dsw-alias-label-secondary: var(--tv-ink-2) !important;
+  --dsw-alias-label-tertiary: var(--tv-ink-3) !important;
+  --dsw-alias-label-caption: var(--tv-ink-3) !important;
+  --dsw-alias-border-l1: var(--tv-border) !important;
+  --dsw-alias-border-l2: var(--tv-border) !important;
+  --dsw-alias-border-l3: var(--tv-border) !important;
+  --dsw-alias-border-l4: var(--tv-border-strong) !important;
+  --dsw-alias-interactive-bg-hover: var(--tv-hover) !important;
+  --dsw-alias-interactive-bg-active: var(--tv-active) !important;
+  --dsw-alias-interactive-bg-hover-solid: var(--tv-layer-2) !important;
+  --dsw-alias-brand-primary-new-colorprimary-new-color: var(--tv-accent) !important;
+  --dsw-alias-state-business-primary: var(--tv-accent) !important;
+  --dsw-alias-state-business-tertiary: var(--tv-accent-soft) !important;
+  --dsw-alias-link: var(--tv-accent) !important;
+  --dsw-alias-trajectory-accent: var(--tv-accent) !important;
+  --dsw-alias-button-info-fill: var(--tv-accent) !important;
+  --dsw-alias-button-info-hover: color-mix(in srgb, var(--tv-accent) 86%, white) !important;
+  --dsw-alias-interactive-bg-hover-accent: var(--tv-accent-soft) !important;
+  --dsw-focus-ring-color: var(--tv-accent) !important;
+  background-color: var(--tv-canvas) !important;
+  background-image: var(--tv-wallpaper, none) !important;
+  background-position: center !important;
+  background-size: cover !important;
+  background-repeat: no-repeat !important;
+  background-attachment: fixed !important;
+}
+
+html:has(body[data-tivano-skin]) {
+  background: transparent !important;
+}
+
+html[data-platform="darwin"] body[data-tivano-skin],
+body[data-tivano-skin][data-tivano-wallpaper="on"] {
+  background-color: transparent !important;
+}
+
+body[data-tivano-skin] > #root {
+  background-color: transparent !important;
+}
+
+/* ---------- frame: one canvas behind sidebar, content and right sidebar ---------- */
+body[data-tivano-skin] [class*="_frame"]:has(> [data-rightbar-col]) {
+  background: var(--tv-window-canvas) !important;
+  background-image: none !important;
+}
+
+/* ---------- left sidebar: rounded card ---------- */
+body[data-tivano-skin] [class*="_frame"] > [class*="_sidebarCol"] {
+  background: transparent !important;
+  background-image: none !important;
+  border-right: 0 !important;
+  padding: 8px 0 8px 8px !important;
+  box-sizing: border-box !important;
+}
+
+body[data-tivano-skin] [class*="_frame"][data-sidebar-collapsed] > [class*="_sidebarCol"] {
+  padding: 0 !important;
+}
+body[data-tivano-skin] [class*="_frame"]:not([data-sidebar-collapsed]):not([data-sidebar-drawer]):not([data-animating]) > [class*="_sidebarCol"] {
+  overflow: visible !important;
+  position: relative !important;
+  z-index: 5;
+}
+
+
+body[data-tivano-skin] [class*="_sidebarCol"] [class*="_root"]:has(> [class*="_logoRow"]) {
+  width: 100% !important;
+  max-width: 100% !important;
+  height: 100% !important;
+  box-sizing: border-box !important;
+  background: rgb(252 252 252 / 0.78) !important;
+  border: 0.5px solid var(--tv-card-edge) !important;
+  border-radius: 20px !important;
+  box-shadow: var(--tv-card-shadow) !important;
+  overflow: hidden !important;
+  --dsw-specific-sidebar-fill: rgb(252 252 252 / 0.78) !important;
+}
+
+
+body[data-tivano-skin][data-tivano-appearance="dark"] [class*="_sidebarCol"] [class*="_root"]:has(> [class*="_logoRow"]) {
+  background: rgb(255 255 255 / 0.075) !important;
+  --dsw-specific-sidebar-fill: rgb(255 255 255 / 0.075) !important;
+}
+
+/* ---------- content area: same ground as around the card ---------- */
+body[data-tivano-skin] [class*="_frame"] > [class*="_centerCol"] {
+  background: transparent !important;
+  border-left: 0 !important;
+  border-right: 0 !important;
+  --dsw-alias-bg-base: transparent !important;
+}
+
+/* ---------- right sidebar: same ground as around the card ---------- */
+body[data-tivano-skin] [class*="_frame"] > [data-rightbar-col] {
+  background: transparent !important;
+  --dsw-alias-bg-base: transparent !important;
+}
+
+body[data-tivano-skin] [class*="_frame"][data-rightbar-fullscreen] > [data-rightbar-col] {
+  background: transparent !important;
+}
+
+body[data-tivano-skin] [class*="_frame"] > [data-shell-bottom] {
+  background: transparent !important;
+}
+
+/* ---------- conversation header: larger title, no rule below ---------- */
+body[data-tivano-skin] [class*="_centerCol"] header[class*="_header"] {
+  border-bottom: 0 !important;
+}
+
+body[data-tivano-skin] [class*="_centerCol"] header[class*="_header"] [class*="_crumbCurrent"],
+body[data-tivano-skin] [class*="_centerCol"] header[class*="_header"] button[class*="_crumb"] {
+  font-size: 16px !important;
+  line-height: 24px !important;
+}
+
+/* ---------- composer: transparent glass card ---------- */
+body[data-tivano-skin] [data-composer-seat] {
+  background: transparent !important;
+  background-image: none !important;
+}
+
+body[data-tivano-skin] [data-composer-card] {
+  position: relative !important;
+  background: var(--tv-glass-composer-bg) !important;
+  -webkit-backdrop-filter: blur(10px) saturate(1.45) brightness(1.04) !important;
+  backdrop-filter: blur(10px) saturate(1.45) brightness(1.04) !important;
+  border: 0 !important;
+  border-radius: 26px !important;
+  box-shadow: var(--tv-glass-composer-shadow) !important;
+}
+
+@supports ((backdrop-filter: url(#tv-liquid-glass)) or (-webkit-backdrop-filter: url(#tv-liquid-glass))) {
+  body[data-tivano-skin] [data-composer-card] {
+    -webkit-backdrop-filter: url(#tv-liquid-glass) blur(8px) saturate(1.45) brightness(1.04) !important;
+    backdrop-filter: url(#tv-liquid-glass) blur(8px) saturate(1.45) brightness(1.04) !important;
+  }
+}
+
+/* ---------- composer input line: slightly tighter ---------- */
+body[data-tivano-skin] [data-composer-card] {
+  gap: 10px !important;
+  line-height: calc(22px + var(--dsh-content-font-delta, 0px)) !important;
+}
+
+body[data-tivano-skin] [data-composer-card] [data-composer-input] {
+  min-height: 32px !important;
+  padding-top: 2px !important;
+}
+
+body[data-tivano-skin] [class*="_hero"] [data-composer-card] [data-composer-input] {
+  min-height: 46px !important;
+}
+
+body[data-tivano-skin] [data-composer-card] [class*="_placeholder"] {
+  inset: 2px 8px auto 14px !important;
+}
+
+/* ---------- composer bottom row: compact controls ---------- */
+body[data-tivano-skin] [data-composer-card]::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  padding: 0.5px;
+  border-radius: inherit;
+  background: linear-gradient(180deg, var(--tv-glass-rim-top), var(--tv-glass-rim-mid) 38%, var(--tv-glass-rim-bottom));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+body[data-tivano-skin] [data-composer-card]::after {
+  display: none !important;
+}
+
+body[data-tivano-skin] [data-composer-card] > [class*="_row"] {
+  gap: 8px !important;
+  padding: 2px 8px 6px !important;
+}
+
+body[data-tivano-skin] [data-composer-card] > [class*="_row"] [class*="_tools"],
+body[data-tivano-skin] [data-composer-card] > [class*="_row"] [class*="_modes"],
+body[data-tivano-skin] [data-composer-card] > [class*="_row"] [class*="_trailing"] {
+  gap: 6px !important;
+}
+
+body[data-tivano-skin] [data-composer-card] button[class$="_add"] {
+  width: 26px !important;
+  height: 26px !important;
+  border-radius: 8px !important;
+  background: transparent !important;
+}
+
+body[data-tivano-skin] [data-composer-card] button[class$="_add"]:hover:not(:disabled) {
+  background: var(--tv-hover) !important;
+}
+
+body[data-tivano-skin] [data-composer-card] button[class$="_add"] svg {
+  width: 13px !important;
+  height: 13px !important;
+}
+
+body[data-tivano-skin] [data-composer-card] button[class$="_primary"] {
+  width: 26px !important;
+  height: 26px !important;
+  border-radius: 999px !important;
+}
+
+body[data-tivano-skin] [data-composer-card] button[class$="_primary"] svg {
+  width: 14px !important;
+  height: 14px !important;
+}
+
+body[data-tivano-skin] [data-composer-card] button[class$="_trigger"],
+body[data-tivano-skin] [data-composer-card] button[class$="_seat"] {
+  height: 24px !important;
+  padding: 0 4px 0 8px !important;
+  gap: 2px !important;
+  border-radius: 6px !important;
+  font-size: 12px !important;
+  line-height: 18px !important;
+}
+
+body[data-tivano-skin] [data-composer-card] button[class$="_trigger"] > span[class$="_triggerIcon"] {
+  display: none !important;
+}
+
+body[data-tivano-skin] [data-composer-card] button[class$="_trigger"] svg[class$="_triggerIcon"] {
+  width: 14px !important;
+  height: 14px !important;
+}
+
+/* ---------- workspace folder icon: Tivano-style filled folder ---------- */
+body[data-tivano-skin] [data-row-key^="workspace:"] [class*="_folder"] svg {
+  display: none !important;
+}
+
+body[data-tivano-skin] [data-row-key^="workspace:"] [class*="_folder"]::before {
+  content: '';
+  display: block;
+  width: 16px;
+  height: 16px;
+  background: linear-gradient(180deg, color-mix(in srgb, currentColor 55%, transparent), currentColor);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M1.5 4.2c0-1 .8-1.8 1.8-1.8h2.8c.5 0 .9.2 1.2.5l1 1h4.4c1 0 1.8.8 1.8 1.8v6.5c0 1-.8 1.8-1.8 1.8H3.3c-1 0-1.8-.8-1.8-1.8V4.2Z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M1.5 4.2c0-1 .8-1.8 1.8-1.8h2.8c.5 0 .9.2 1.2.5l1 1h4.4c1 0 1.8.8 1.8 1.8v6.5c0 1-.8 1.8-1.8 1.8H3.3c-1 0-1.8-.8-1.8-1.8V4.2Z'/%3E%3C/svg%3E") center / contain no-repeat;
+  transition: transform 150ms ease-out;
+}
+
+body[data-tivano-skin] [data-row-key^="workspace:"][aria-expanded="true"] [class*="_folder"]::before {
+  transform: translateY(-1px);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M1.5 4.2c0-1 .8-1.8 1.8-1.8h2.8c.5 0 .9.2 1.2.5l1 1h3.9c1 0 1.8.8 1.8 1.8v1.2H1.5V4.2Z'/%3E%3Cpath d='M2.1 5.4h12.3c1 0 1.7.9 1.5 1.8l-1.1 4.5c-.2.8-.9 1.3-1.7 1.3H2.8c-1 0-1.7-.9-1.5-1.8l1.1-4.5c.2-.8.9-1.3 1.7-1.3Z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M1.5 4.2c0-1 .8-1.8 1.8-1.8h2.8c.5 0 .9.2 1.2.5l1 1h3.9c1 0 1.8.8 1.8 1.8v1.2H1.5V4.2Z'/%3E%3Cpath d='M2.1 5.4h12.3c1 0 1.7.9 1.5 1.8l-1.1 4.5c-.2.8-.9 1.3-1.7 1.3H2.8c-1 0-1.7-.9-1.5-1.8l1.1-4.5c.2-.8.9-1.3 1.7-1.3Z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* ---------- icon buttons: circular hover and selected surfaces ---------- */
+body[data-tivano-skin] [class*="_iconButton"],
+body[data-tivano-skin] [class*="_panelEntry"],
+body[data-tivano-skin] [class*="_moreAnchor"],
+body[data-tivano-skin] [class*="_panelRow"],
+body[data-tivano-skin] [class*="_panelUnpin"],
+body[data-tivano-skin] [data-conversation-content] button[class$="_action"],
+body[data-tivano-skin] [class*="_rowActions"] button,
+body[data-tivano-skin] button[data-sidebar-right-expand],
+body[data-tivano-skin] [class*="_addTab"],
+body[data-tivano-skin] [class*="_tabClose"],
+body[data-tivano-skin] [class*="_sessionOverflowButton"] {
+  border-radius: 8px !important;
+}
+
+/* ---------- message text: default weight 500, bold and links keep their own ---------- */
+body[data-tivano-skin] [data-conversation-content] [class*="_markdown"] {
+  font-weight: 500 !important;
+}
+
+body[data-tivano-skin] [data-conversation-content] [data-message-bubble] {
+  font-weight: 500 !important;
+}
+
+/* ---------- turn process summary row: one size smaller ---------- */
+body[data-tivano-skin] button[data-turn-process] {
+  font-size: calc(var(--dsh-content-font-size, 14px) - 1px) !important;
+}
+
+body[data-tivano-skin] button[data-turn-process] > span:first-child {
+  line-height: calc(22px + var(--dsh-content-font-delta, 0px)) !important;
+}
+
+/* ---------- conversation area: nav toggle, full width, hidden scrollbar ---------- */
+body[data-tivano-skin][data-tivano-nav="off"] [data-conversation-content] nav[class*="_frame"] {
+  display: none !important;
+}
+
+body[data-tivano-skin][data-tivano-width="full"] [data-conversation-content]:not([data-conversation-variant="embedded"]) {
+  --dsh-chat-user-width: max(320px, calc(var(--dsh-conversation-column-width) - 40px)) !important;
+  --dsh-composer-card-max-width: max(320px, calc(var(--dsh-conversation-column-width) - 40px)) !important;
+}
+
+body[data-tivano-skin][data-tivano-width="full"] [class*="_widthHandle"] {
+  display: none !important;
+}
+
+body[data-tivano-skin] [data-conversation-scroll] {
+  scrollbar-width: none !important;
+  scrollbar-gutter: auto !important;
+  -ms-overflow-style: none !important;
+}
+
+body[data-tivano-skin] [data-conversation-scroll]::-webkit-scrollbar {
+  width: 0 !important;
+  height: 0 !important;
+  display: none !important;
+}
+
+body[data-tivano-skin] [data-rightbar-col],
+body[data-tivano-skin] [data-rightbar-col] * {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+
+body[data-tivano-skin] [data-rightbar-col]::-webkit-scrollbar,
+body[data-tivano-skin] [data-rightbar-col] *::-webkit-scrollbar {
+  width: 0 !important;
+  height: 0 !important;
+  display: none !important;
+}
+
+/* ---------- composer stats: between permission and model, centered inside the card ---------- */
+body[data-tivano-skin] [class*="_root"]:has(> [data-composer-card]) {
+  position: relative !important;
+  padding-bottom: 8px !important;
+}
+
+body[data-tivano-skin] [class*="_root"]:has(> [data-composer-card]) > [data-composer-dock] {
+  position: absolute !important;
+  left: var(--tv-stats-left, 0px) !important;
+  width: var(--tv-stats-width, 100%) !important;
+  right: auto !important;
+  bottom: 27px !important;
+  transform: translateY(50%) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  min-height: 0 !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  z-index: 5;
+  pointer-events: none !important;
+}
+
+body[data-tivano-skin] [data-composer-dock]:empty {
+  display: none !important;
+}
+
+body[data-tivano-skin] [data-composer-dock] > * {
+  pointer-events: auto !important;
+}
+
+body[data-tivano-skin] [data-composer-dock] [class$="_pill"],
+body[data-tivano-skin] [data-composer-dock] [class$="_trigger"] {
+  padding: 1px 6px !important;
+}
+
+/* ---------- sidebar weather window ---------- */
+body[data-tivano-skin] .tv-weather {
+  position: relative;
+  flex: none;
+  height: 64px;
+  margin: 0 2px 4px;
+  border-radius: 12px;
+  overflow: hidden;
+  background-color: transparent;
+  background-position: center;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  pointer-events: none;
+}
+
+body[data-tivano-skin] .tv-weather video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  display: block;
+  border: 0;
+  background: transparent;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 600ms ease-in-out;
+  will-change: opacity;
+}
+
+body[data-tivano-skin] [class*="_sidebarCol"] [class*="_scrollRegion"] {
+  margin-top: 0 !important;
+}
+
+/* Tivano's tray hides the built-in brand row; the weather window takes its place. */
+html[data-platform="darwin"] body[data-tivano-skin] [class*="_sidebarCol"] [class*="_logoRow"] {
+  display: none !important;
+}
+
+body[data-tivano-skin] [class*="_sidebarCol"] [class*="_newSessionRow"] {
+  display: none !important;
+}
+
+/* ---------- global panel list: one compact icon row under the weather window ---------- */
+body[data-tivano-skin] [class*="_sidebarCol"] [class*="_root"]:not([class*="_collapsed"]) [class*="_panelList"] {
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  margin: 0 0 8px !important;
+  padding: 0 0 8px !important;
+  border-bottom: 0.5px solid var(--tv-border) !important;
+  overflow: visible !important;
+}
+
+body[data-tivano-skin] [class*="_sidebarCol"] [class*="_panelList"] > [class*="_panelEntry"],
+body[data-tivano-skin] [class*="_sidebarCol"] [class*="_panelList"] > [class*="_moreAnchor"] {
+  flex: none !important;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  width: 32px !important;
+  height: 32px !important;
+  border-inline: 0 !important;
+  border-radius: 8px !important;
+  background: transparent !important;
+}
+
+body[data-tivano-skin] [class*="_sidebarCol"] [class*="_panelList"] > [class*="_panelEntry"]:hover,
+body[data-tivano-skin] [class*="_sidebarCol"] [class*="_panelList"] > [class*="_panelEntry"][class*="_panelEntryActive"],
+body[data-tivano-skin] [class*="_sidebarCol"] [class*="_panelList"] > [class*="_moreAnchor"]:hover {
+  background: var(--tv-hover) !important;
+}
+
+body[data-tivano-skin] [class*="_sidebarCol"] [class*="_panelList"] [class*="_panelRow"] {
+  width: 32px !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  justify-content: center !important;
+  gap: 0 !important;
+  background: transparent !important;
+}
+
+body[data-tivano-skin] [class*="_sidebarCol"] [class*="_panelList"] [class*="_panelTitle"],
+body[data-tivano-skin] [class*="_sidebarCol"] [class*="_panelList"] [class*="_panelTrailing"] {
+  display: none !important;
+}
+
+body[data-tivano-skin] [class*="_sidebarCol"] [class*="_panelList"] > [class*="_panelEntry"] {
+  position: relative !important;
+}
+
+body[data-tivano-skin] [class*="_sidebarCol"] [class*="_panelList"] [class*="_panelUnpin"] {
+  display: inline-flex !important;
+  position: absolute !important;
+  top: -3px !important;
+  right: -3px !important;
+  width: 15px !important;
+  height: 15px !important;
+  padding: 2px !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border: 0.5px solid var(--tv-border-strong) !important;
+  border-radius: 50% !important;
+  background: var(--tv-card) !important;
+  color: var(--dsw-alias-label-secondary) !important;
+  opacity: 0 !important;
+  z-index: 2;
+  transition: opacity 120ms ease-out !important;
+}
+
+body[data-tivano-skin] [class*="_sidebarCol"] [class*="_panelList"] [class*="_panelUnpin"] svg {
+  width: 9px !important;
+  height: 9px !important;
+}
+
+body[data-tivano-skin] [class*="_sidebarCol"] [class*="_panelList"] > [class*="_panelEntry"]:hover [class*="_panelUnpin"],
+body[data-tivano-skin] [class*="_sidebarCol"] [class*="_panelList"] > [class*="_panelEntry"]:focus-within [class*="_panelUnpin"] {
+  opacity: 1 !important;
+}
+
+@media (hover: none) {
+  body[data-tivano-skin] [class*="_sidebarCol"] [class*="_panelList"] [class*="_panelUnpin"] {
+    opacity: 1 !important;
+  }
+}
+/* ---------- settings page ---------- */
+body[data-tivano-skin] .tvp {
+  display: flex;
+  flex-direction: column;
+  max-width: 720px;
+  padding: 4px 16px 32px;
+  box-sizing: border-box;
+  color: var(--dsw-alias-label-primary);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+body[data-tivano-skin] .tvp-title {
+  margin: 0 0 16px;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 28px;
+}
+
+body[data-tivano-skin] .tvp-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 0;
+  border-top: 0.5px solid var(--tv-border);
+}
+
+body[data-tivano-skin] .tvp-section-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+  color: var(--dsw-alias-label-secondary);
+}
+
+body[data-tivano-skin] .tvp-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 32px;
+}
+
+body[data-tivano-skin] .tvp-label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+body[data-tivano-skin] .tvp-name { color: var(--dsw-alias-label-primary); }
+body[data-tivano-skin] .tvp-desc { font-size: 12px; line-height: 17px; color: var(--dsw-alias-label-tertiary); }
+
+body[data-tivano-skin] .tvp-range-wrap { display: flex; align-items: center; gap: 10px; flex: none; }
+body[data-tivano-skin] .tvp-range { width: 170px; height: 18px; margin: 0; padding: 0; accent-color: var(--tv-accent); background: transparent; border: 0; }
+body[data-tivano-skin] .tvp-value { width: 40px; text-align: right; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--dsw-alias-label-secondary); }
+
+body[data-tivano-skin] .tvp-seg {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--tv-layer-2);
+  flex: none;
+}
+
+body[data-tivano-skin] .tvp-seg button {
+  height: 26px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  font: inherit;
+  font-size: 12px;
+  line-height: 18px;
+  cursor: pointer;
+}
+
+body[data-tivano-skin] .tvp-seg button[aria-pressed="true"] {
+  background: var(--tv-card);
+  color: var(--dsw-alias-label-primary);
+  box-shadow: 0 0 0 0.5px var(--tv-border);
+}
+
+body[data-tivano-skin] .tvp-swatches { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; max-width: 400px; flex: none; }
+
+body[data-tivano-skin] .tvp-swatch {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  box-shadow: 0 0 0 0.5px var(--tv-border-strong);
+}
+
+body[data-tivano-skin] .tvp-swatch[aria-checked="true"] {
+  box-shadow: 0 0 0 2px var(--tv-canvas), 0 0 0 3.5px var(--tv-accent);
+}
+
+body[data-tivano-skin] .tvp-wall { display: flex; align-items: center; gap: 12px; flex: none; }
+
+body[data-tivano-skin] .tvp-wall-preview {
+  width: 104px;
+  height: 60px;
+  border-radius: 8px;
+  border: 0.5px solid var(--tv-border);
+  background: var(--tv-layer-2) center / cover no-repeat;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 12px;
+}
+
+body[data-tivano-skin] .tvp-wall-actions { display: flex; align-items: center; gap: 8px; }
+
+body[data-tivano-skin] .tvp-btn {
+  height: 28px;
+  padding: 0 12px;
+  border: 0.5px solid var(--tv-border-strong);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 12px;
+  line-height: 18px;
+  cursor: pointer;
+}
+
+body[data-tivano-skin] .tvp-btn:hover { background: var(--tv-hover); }
+
+body[data-tivano-skin] .tvp .tvp-btn:focus-visible,
+body[data-tivano-skin] .tvp .tvp-swatch:focus-visible,
+body[data-tivano-skin] .tvp .tvp-seg button:focus-visible,
+body[data-tivano-skin] .tvp .tvp-range:focus-visible {
+  outline: 2px solid var(--tv-accent);
+  outline-offset: 2px;
+}
+`
+
+    const FILTER_MARKUP = '<svg data-tivano-skin-filter width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none" aria-hidden="true"><filter id="tv-liquid-glass" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feImage href="data:image/png;base64,__B64__" x="0" y="0" width="100%" height="100%" preserveAspectRatio="none" result="map"/><feDisplacementMap in="SourceGraphic" in2="map" scale="30" xChannelSelector="R" yChannelSelector="G"/></filter></svg>'.replace('__B64__', 'iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAABV0lEQVR4nO3dy2oCURAA0UroD8/3RhQGJWAQJniZfZa1mDrg2ksXzsNNf+z71/4NXIEbsAF34AH8AE/gF3gBO/nPfnxex9yexxwfx1y3Y87veV+A4T39aGaliGbW7yGaWRelaGbdGaKZdXuOZtYzUjSzHlSjmfW2EM2sV7Zopv8XXJ/y959eAWQFkBVAVgBZAWQFkBVAVgBZAWQFkBVAVgBZAWQFkBVAVgBZAWQFkBVAVgBZAWQFkBVAVgBZAWQFkBVAVgBZAWQFkBVAVgBZAWQFkBVAVgBZAWQFkBVAVgBZAWQFkBVAVgBZAWQFkBVAVgBZAWQFkBVAVgBZAWQFkBVAVgBZAWQFkBVAVgBZAWQFkBVAVgBZAWQFkBVAVgBZAWQFkBVA1iI3WQFk7ZKUtU1V1j5hWRu1Ze2Ulw13+wjnNmz2Ec5tuNlHOLfhah/h3IaLfQRO7Q+UkDBvWsaQTAAAAABJRU5ErkJggg==')
+
+    function resolveAppearance() {
+      if (settings.appearance === 'light' || settings.appearance === 'dark') return settings.appearance
+      try {
+        return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+      } catch {
+        return 'light'
+      }
+    }
+
+    const WEATHER_STRENGTH = { idle: 0, done: 1, failed: 2, awaiting: 3 }
+    let weatherState = 'idle'
+    let weatherMode = ''
+    let weatherPeriodName = ''
+    let weatherHoldState = null
+    let weatherHoldUntil = 0
+    let weatherLastRunning = false
+    let weatherLastLive = 'idle'
+    let weatherInitialized = false
+    let weatherPreloaded = false
+
+    function weatherPeriod(now) {
+      const hour = (now || new Date()).getHours()
+      if (hour >= 5 && hour < 8) return 'dawn'
+      if (hour >= 8 && hour < 17) return 'day'
+      if (hour >= 17 && hour < 20) return 'dusk'
+      return 'night'
+    }
+
+    function weatherPosterUrl(state, period, mode) {
+      return '/plugins/dsh-tivano-skin/assets/weather/' + state + '-' + period + '-' + mode + '.webp?v=1'
+    }
+
+    function weatherAnimUrl(state, period, mode) {
+      return '/plugins/dsh-tivano-skin/assets/weather/' + state + '-' + period + '-' + mode + '.anim.png?v=4'
+    }
+
+    let weatherVideo = null
+    let weatherIncoming = null
+    let weatherAnimCache = new Map()
+    let weatherAnimPending = new Set()
+    let weatherAnimKey = ''
+    let weatherAnimSeq = 0
+    let weatherReduceMotion = false
+    let weatherLoadedState = null
+
+    function weatherReducedMotion() {
+      try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches } catch { return false }
+    }
+
+    function fetchWeatherAnimation(key, mode, period, state) {
+      if (weatherAnimCache.has(key) || weatherAnimPending.has(key)) return
+      weatherAnimPending.add(key)
+      fetch(weatherAnimUrl(state, period, mode))
+        .then(res => { if (!res.ok) throw new Error('weather asset ' + res.status); return res.arrayBuffer() })
+        .then(buf => {
+          const blob = new Blob([buf], { type: 'video/webm' })
+          weatherAnimCache.set(key, URL.createObjectURL(blob))
+        })
+        .catch(() => {})
+        .finally(() => { weatherAnimPending.delete(key) })
+    }
+
+    function liveWeatherState() {
+      if (document.querySelector('[data-approval-key], [data-question-key]')) return 'awaiting'
+      if (document.querySelector('[data-failed]')) return 'failed'
+      return 'idle'
+    }
+
+    function cleanupWeatherVideo(video) {
+      if (!video) return
+      try {
+        video.oncanplay = null
+        video.onerror = null
+        video.pause()
+      } catch {}
+      try {
+        video.removeAttribute('src')
+        video.load()
+      } catch {}
+      try { video.remove() } catch {}
+    }
+
+    function stopWeatherVideos() {
+      if (!weatherEl) return
+      for (const video of Array.from(weatherEl.querySelectorAll('video'))) cleanupWeatherVideo(video)
+      weatherVideo = null
+      weatherIncoming = null
+    }
+
+    function transitionWeatherAnimation(url, poster, seq) {
+      if (!weatherEl || seq !== weatherAnimSeq) return
+      if (weatherIncoming) {
+        cleanupWeatherVideo(weatherIncoming)
+        weatherIncoming = null
+      }
+      const incoming = document.createElement('video')
+      incoming.className = 'tv-weather-video'
+      incoming.muted = true
+      incoming.loop = true
+      incoming.playsInline = true
+      incoming.autoplay = true
+      incoming.preload = 'auto'
+      incoming.setAttribute('aria-hidden', 'true')
+      incoming.setAttribute('playsinline', '')
+      incoming.setAttribute('muted', '')
+      incoming.style.opacity = '0'
+      incoming.src = url
+      incoming.poster = poster
+      weatherEl.appendChild(incoming)
+      weatherIncoming = incoming
+      let started = false
+      const start = () => {
+        if (seq !== weatherAnimSeq || !weatherEl || weatherIncoming !== incoming) return
+        if (started) return
+        started = true
+        try {
+          const played = incoming.play()
+          if (played && played.catch) played.catch(() => {})
+        } catch {}
+        window.requestAnimationFrame(() => {
+          if (seq !== weatherAnimSeq || weatherIncoming !== incoming) return
+          incoming.style.opacity = '1'
+          weatherEl.style.backgroundImage = 'none'
+          const outgoing = weatherVideo
+          weatherVideo = incoming
+          weatherIncoming = null
+          if (outgoing) {
+            window.setTimeout(() => cleanupWeatherVideo(outgoing), 640)
+          }
+        })
+      }
+      incoming.oncanplay = start
+      incoming.onerror = () => {
+        if (weatherIncoming === incoming) weatherIncoming = null
+        cleanupWeatherVideo(incoming)
+        if (weatherEl && !weatherVideo && !weatherIncoming) {
+          weatherEl.style.backgroundImage = 'url("' + poster + '")'
+        }
+      }
+      try { if (incoming.readyState >= 2) start() } catch {}
+    }
+
+    function applyWeatherVisual(state, period, mode) {
+      if (!weatherEl) return
+      const key = state + '/' + period + '/' + mode
+      const reduce = weatherReducedMotion()
+      if (key === weatherAnimKey && reduce === weatherReduceMotion) return
+      weatherAnimKey = key
+      weatherReduceMotion = reduce
+      const poster = weatherPosterUrl(state, period, mode)
+      const seq = ++weatherAnimSeq
+      weatherEl.setAttribute('data-tv-weather', state)
+      if (reduce) {
+        stopWeatherVideos()
+        weatherEl.style.backgroundImage = 'url("' + poster + '")'
+        return
+      }
+      if (!weatherVideo && !weatherIncoming) {
+        weatherEl.style.backgroundImage = 'url("' + poster + '")'
+      }
+      const cached = weatherAnimCache.get(key)
+      if (cached) {
+        transitionWeatherAnimation(cached, poster, seq)
+      } else {
+        fetch(weatherAnimUrl(state, period, mode))
+          .then(res => { if (!res.ok) throw new Error('weather asset ' + res.status); return res.arrayBuffer() })
+          .then(buf => {
+            if (seq !== weatherAnimSeq) return
+            const url = URL.createObjectURL(new Blob([buf], { type: 'video/webm' }))
+            weatherAnimCache.set(key, url)
+            weatherAnimPending.delete(key)
+            transitionWeatherAnimation(url, poster, seq)
+          })
+          .catch(() => {})
+      }
+      // Warm the other states of this sky period so switching is instant.
+      for (const other of ['idle', 'awaiting', 'done', 'failed']) {
+        if (other !== state) fetchWeatherAnimation(other + '/' + period + '/' + mode, mode, period, other)
+      }
+    }
+
+    function preloadWeather(mode) {
+      if (weatherPreloaded) return
+      weatherPreloaded = true
+      for (const state of ['idle', 'awaiting', 'done', 'failed']) {
+        for (const period of ['dawn', 'day', 'dusk', 'night']) {
+          try { const img = new Image(); img.src = weatherPosterUrl(state, period, mode) } catch {}
+        }
+      }
+    }
+
+    function positionComposerStats() {
+      const card = document.querySelector('[data-composer-card]')
+      const root = card && card.parentElement
+      const dock = document.querySelector('[data-composer-dock]')
+      if (!card || !root || !dock || dock.childElementCount === 0) return
+      const row = card.querySelector(':scope > [class*="_row"]')
+      if (!row) return
+      const tools = row.querySelector(':scope > [class*="_tools"]')
+      const trailing = row.querySelector(':scope > [class*="_trailing"]')
+      const rootRect = root.getBoundingClientRect()
+      const rowRect = row.getBoundingClientRect()
+      if (rootRect.width <= 0 || rowRect.width <= 0) return
+      const leftBound = tools ? Math.max(tools.getBoundingClientRect().right, rowRect.left) : rowRect.left
+      const rightBound = trailing ? Math.min(trailing.getBoundingClientRect().left, rowRect.right) : rowRect.right
+      const pad = 8
+      const left = Math.max(0, leftBound - rootRect.left + pad)
+      const right = Math.max(left, rightBound - rootRect.left - pad)
+      root.style.setProperty('--tv-stats-left', left + 'px')
+      root.style.setProperty('--tv-stats-width', (right - left) + 'px')
+    }
+
+    function clearComposerStats() {
+      const card = document.querySelector('[data-composer-card]')
+      const root = card && card.parentElement
+      if (!root) return
+      root.style.removeProperty('--tv-stats-left')
+      root.style.removeProperty('--tv-stats-width')
+    }
+
+    function syncPanelTabs() {
+      const list = document.querySelector('[class*="_sidebarCol"] [class*="_panelList"]')
+      if (!list) return
+      for (const btn of list.querySelectorAll('button[class*="_panelRow"], button[class*="_panelUnpin"]')) {
+        const label = btn.getAttribute('aria-label')
+        if (label && btn.getAttribute('title') !== label) btn.setAttribute('title', label)
+      }
+    }
+
+    function ensureWeather() {
+      const root = document.querySelector('[class*="_sidebarCol"] [class*="_root"]:has(> [class*="_logoRow"])')
+      if (!settings.weather || !root) {
+        if (weatherEl) {
+          stopWeatherVideos()
+          weatherEl.remove()
+          weatherEl = null
+          weatherVideo = null
+          weatherAnimKey = ''
+          weatherLoadedState = null
+        }
+        return
+      }
+      if (!weatherEl) {
+        weatherEl = document.createElement('div')
+        weatherEl.className = 'tv-weather'
+        weatherEl.setAttribute('data-tv-weather', 'idle')
+        weatherEl.setAttribute('aria-hidden', 'true')
+        weatherVideo = null
+        weatherIncoming = null
+      }
+      const anchor = root.querySelector(':scope > [class*="_newSessionRow"]') || root.querySelector(':scope > [class*="_scrollRegion"]')
+      if (!weatherEl.isConnected || weatherEl.parentElement !== root || (anchor && weatherEl.nextElementSibling !== anchor)) {
+        if (anchor) root.insertBefore(weatherEl, anchor)
+        else root.appendChild(weatherEl)
+      }
+      updateWeather()
+    }
+
+    function updateWeather() {
+      if (!weatherEl) return
+      const now = Date.now()
+      const running = !!document.querySelector('[data-chat-running]')
+      const live = liveWeatherState()
+      if (weatherInitialized && weatherLastRunning && !running && WEATHER_STRENGTH[live] < WEATHER_STRENGTH.done) {
+        weatherHoldState = 'done'
+        weatherHoldUntil = now + 8000
+      }
+      weatherLastRunning = running
+      if (live === 'awaiting') {
+        weatherHoldState = null
+        weatherHoldUntil = 0
+      } else if (live === 'failed' && weatherLastLive !== 'failed') {
+        weatherHoldState = 'failed'
+        weatherHoldUntil = now + 8000
+      }
+      weatherLastLive = live
+      if (weatherHoldState && now >= weatherHoldUntil) {
+        weatherHoldState = null
+        weatherHoldUntil = 0
+      }
+      let state = live
+      if (weatherHoldState && WEATHER_STRENGTH[live] < WEATHER_STRENGTH[weatherHoldState]) state = weatherHoldState
+      weatherInitialized = true
+      const mode = (document.body && document.body.getAttribute('data-tivano-appearance') === 'dark') ? 'dark' : 'light'
+      const period = weatherPeriod()
+      preloadWeather(mode)
+      applyWeatherVisual(state, period, mode)
+    }
+
+    function applyAll() {
+      const body = document.body
+      if (!body) return
+      body.setAttribute(ATTR, '')
+      body.setAttribute('data-tivano-appearance', resolveAppearance())
+      body.setAttribute('data-tivano-accent', settings.accent || 'system')
+      body.setAttribute('data-tivano-nav', settings.nav === false ? 'off' : 'on')
+      body.setAttribute('data-tivano-width', settings.width === 'full' ? 'full' : 'default')
+      const transparency = Math.max(0, Math.min(100, Number(settings.transparency) || 0))
+      body.style.setProperty('--tv-window-alpha', String(1 - transparency / 100))
+      if (settings.wallpaper) {
+        body.style.setProperty('--tv-wallpaper', 'url("' + settings.wallpaper + '")')
+        body.setAttribute('data-tivano-wallpaper', 'on')
+      } else {
+        body.style.removeProperty('--tv-wallpaper')
+        body.removeAttribute('data-tivano-wallpaper')
+      }
+      ensureWeather()
+      updateWeather()
+    }
+
+    function compressWallpaper(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader()
+        reader.onload = () => resolve(String(reader.result || ''))
+        reader.onerror = () => reject(reader.error)
+        reader.readAsDataURL(file)
+      }).then(dataUrl => new Promise((resolve, reject) => {
+        const img = new Image()
+        img.onload = () => {
+          try {
+            const maxW = 1920
+            const maxH = 1200
+            const scale = Math.min(1, maxW / (img.width || 1), maxH / (img.height || 1))
+            const canvas = document.createElement('canvas')
+            canvas.width = Math.max(1, Math.round((img.width || 1) * scale))
+            canvas.height = Math.max(1, Math.round((img.height || 1) * scale))
+            const ctx = canvas.getContext('2d')
+            if (ctx) ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+            resolve(canvas.toDataURL('image/jpeg', 0.82))
+          } catch (error) {
+            reject(error)
+          }
+        }
+        img.onerror = () => reject(new Error('image load failed'))
+        img.src = dataUrl
+      }))
+    }
+
+    function TivanoSettingsPage() {
+      const [state, setState] = React.useState(() => ({ ...settings }))
+      const fileRef = React.useRef(null)
+      const patch = next => {
+        settings = { ...settings, ...next }
+        setState(settings)
+        saveSettings()
+        applyAll()
+      }
+      const onPickFile = async event => {
+        const input = event.target
+        const file = input.files && input.files[0]
+        input.value = ''
+        if (!file) return
+        try {
+          const data = await compressWallpaper(file)
+          patch({ wallpaper: data })
+        } catch {}
+      }
+      const transparency = Math.max(0, Math.min(100, Number(state.transparency) || 0))
+      return h('div', { className: 'tvp' },
+        h('h2', { className: 'tvp-title' }, 'Tivano'),
+        h('section', { className: 'tvp-section' },
+          h('h3', { className: 'tvp-section-title' }, '窗口'),
+          h('div', { className: 'tvp-row' },
+            h('div', { className: 'tvp-label' },
+              h('span', { className: 'tvp-name' }, '透明度'),
+              h('span', { className: 'tvp-desc' }, '窗口透出桌面的程度')),
+            h('div', { className: 'tvp-range-wrap' },
+              h('input', {
+                type: 'range', min: 0, max: 100, step: 1, value: transparency,
+                className: 'tvp-range', 'aria-label': '透明度',
+                onChange: event => patch({ transparency: Number(event.target.value) }),
+              }),
+              h('span', { className: 'tvp-value' }, transparency + '%')))),
+        h('section', { className: 'tvp-section' },
+          h('h3', { className: 'tvp-section-title' }, '对话区'),
+          h('div', { className: 'tvp-row' },
+            h('div', { className: 'tvp-label' }, h('span', { className: 'tvp-name' }, '会话导航条')),
+            h('div', { className: 'tvp-seg', role: 'group', 'aria-label': '会话导航条' },
+              [['on', '显示'], ['off', '隐藏']].map(([id, label]) =>
+                h('button', {
+                  key: id, type: 'button',
+                  'aria-pressed': (state.nav !== false ? 'on' : 'off') === id ? 'true' : 'false',
+                  onClick: () => patch({ nav: id === 'on' }),
+                }, label)))),
+          h('div', { className: 'tvp-row' },
+            h('div', { className: 'tvp-label' },
+              h('span', { className: 'tvp-name' }, '对话区宽度'),
+              h('span', { className: 'tvp-desc' }, '全宽时左右各留 20 像素')),
+            h('div', { className: 'tvp-seg', role: 'group', 'aria-label': '对话区宽度' },
+              [['default', '默认'], ['full', '全宽']].map(([id, label]) =>
+                h('button', {
+                  key: id, type: 'button',
+                  'aria-pressed': (state.width === 'full' ? 'full' : 'default') === id ? 'true' : 'false',
+                  onClick: () => patch({ width: id }),
+                }, label))))),
+        h('section', { className: 'tvp-section' },
+          h('h3', { className: 'tvp-section-title' }, '外观与强调色'),
+          h('div', { className: 'tvp-row' },
+            h('div', { className: 'tvp-label' }, h('span', { className: 'tvp-name' }, '外观')),
+            h('div', { className: 'tvp-seg', role: 'group', 'aria-label': '外观' },
+              [['system', '跟随系统'], ['light', '浅色'], ['dark', '深色']].map(([id, label]) =>
+                h('button', {
+                  key: id, type: 'button',
+                  'aria-pressed': state.appearance === id ? 'true' : 'false',
+                  onClick: () => patch({ appearance: id }),
+                }, label)))),
+          h('div', { className: 'tvp-row' },
+            h('div', { className: 'tvp-label' }, h('span', { className: 'tvp-name' }, '强调色'), h('span', { className: 'tvp-desc' }, (ACCENTS.find(item => item.id === state.accent) || ACCENTS[0]).name)),
+            h('div', { className: 'tvp-swatches', role: 'radiogroup', 'aria-label': '强调色' },
+              ACCENTS.map(accent => h('button', {
+                key: accent.id, type: 'button', role: 'radio',
+                'aria-checked': state.accent === accent.id ? 'true' : 'false',
+                'aria-label': accent.name, title: accent.name,
+                className: 'tvp-swatch',
+                style: { background: (document.body && document.body.getAttribute('data-tivano-appearance') === 'dark') ? accent.dark : accent.light },
+                onClick: () => patch({ accent: accent.id }),
+              }))))),
+        h('section', { className: 'tvp-section' },
+          h('h3', { className: 'tvp-section-title' }, '壁纸'),
+          h('div', { className: 'tvp-row' },
+            h('div', {
+              className: 'tvp-wall',
+            },
+              h('div', {
+                className: 'tvp-wall-preview',
+                style: state.wallpaper ? { backgroundImage: 'url("' + state.wallpaper + '")' } : undefined,
+              }, state.wallpaper ? null : '未设置壁纸')),
+            h('div', { className: 'tvp-wall-actions' },
+              h('button', {
+                type: 'button', className: 'tvp-btn',
+                onClick: () => fileRef.current && fileRef.current.click(),
+              }, state.wallpaper ? '更换图片' : '选择图片'),
+              state.wallpaper
+                ? h('button', { type: 'button', className: 'tvp-btn', onClick: () => patch({ wallpaper: '' }) }, '移除壁纸')
+                : null,
+              h('input', {
+                ref: fileRef, type: 'file', accept: 'image/*',
+                style: { display: 'none' }, onChange: onPickFile,
+              })))),
+        h('section', { className: 'tvp-section' },
+          h('h3', { className: 'tvp-section-title' }, '天气窗'),
+          h('div', { className: 'tvp-row' },
+            h('div', { className: 'tvp-label' },
+              h('span', { className: 'tvp-name' }, '侧栏天气窗'),
+              h('span', { className: 'tvp-desc' }, '等你回复时起风，完成时放晴，失败时下雨')),
+            h('div', { className: 'tvp-seg', role: 'group', 'aria-label': '天气窗' },
+              [['on', '舷窗'], ['off', '关闭']].map(([id, label]) =>
+                h('button', {
+                  key: id, type: 'button',
+                  'aria-pressed': (state.weather ? 'on' : 'off') === id ? 'true' : 'false',
+                  onClick: () => patch({ weather: id === 'on' }),
+                }, label))))))
+    }
+
+    function mount() {
+      if (typeof document === 'undefined' || document.head === null) return () => {}
+      const style = document.createElement('style')
+      style.setAttribute('data-tivano-skin-style', '')
+      style.textContent = CSS
+      document.head.appendChild(style)
+      const holder = document.createElement('div')
+      holder.setAttribute('data-tivano-skin-filter-host', '')
+      holder.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden;pointer-events:none'
+      holder.innerHTML = FILTER_MARKUP
+      document.body?.appendChild(holder)
+      const mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null
+      const onMq = () => { if (settings.appearance === 'system') applyAll() }
+      try { mq?.addEventListener('change', onMq) } catch {}
+      applyAll()
+      syncPanelTabs()
+      positionComposerStats()
+      const onResize = () => { positionComposerStats() }
+      window.addEventListener('resize', onResize)
+      pollTimer = window.setInterval(() => { ensureWeather(); updateWeather(); syncPanelTabs(); positionComposerStats() }, 900)
+      setTimeout(positionComposerStats, 300)
+      setTimeout(positionComposerStats, 1200)
+      return () => {
+        if (pollTimer) {
+          window.clearInterval(pollTimer)
+          pollTimer = null
+        }
+        window.removeEventListener('resize', onResize)
+        clearComposerStats()
+        try { mq?.removeEventListener('change', onMq) } catch {}
+        stopWeatherVideos()
+        weatherEl?.remove()
+        weatherEl = null
+        weatherVideo = null
+        weatherIncoming = null
+        for (const url of weatherAnimCache.values()) { try { URL.revokeObjectURL(url) } catch {} }
+        weatherAnimCache = new Map()
+        weatherAnimPending = new Set()
+        weatherAnimKey = ''
+        const body = document.body
+        if (body) {
+          body.removeAttribute(ATTR)
+          body.removeAttribute('data-tivano-appearance')
+          body.removeAttribute('data-tivano-accent')
+          body.removeAttribute('data-tivano-nav')
+          body.removeAttribute('data-tivano-width')
+          body.removeAttribute('data-tivano-wallpaper')
+          body.style.removeProperty('--tv-window-alpha')
+          body.style.removeProperty('--tv-wallpaper')
+        }
+        for (const btn of document.querySelectorAll('[class*="_sidebarCol"] [class*="_panelList"] button[class*="_panelRow"], [class*="_sidebarCol"] [class*="_panelList"] button[class*="_panelUnpin"]')) {
+          if (btn.getAttribute('title') && btn.getAttribute('title') === btn.getAttribute('aria-label')) btn.removeAttribute('title')
+        }
+        holder.remove()
+        style.remove()
+      }
+    }
+
+    return {
+      inject: ['slots'],
+      apply(ctx) {
+        ctx.effect(mount)
+        if (ctx.slots?.inject) {
+          ctx.slots.inject('settings.section', () => ctx.slots.register({
+            name: 'settings.section',
+            id: 'dsh-tivano-skin',
+            order: 18,
+            label: () => 'Tivano',
+          }, TivanoSettingsPage))
+        }
+      },
+    }
+  },
+})
