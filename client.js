@@ -60,13 +60,15 @@ body[data-tivano-skin] {
   --tv-bubble: color-mix(in srgb, var(--tv-accent) 16%, rgb(232 232 232));
   --tv-ink: rgb(28 28 30);
   --tv-ink-2: rgb(107 107 109);
-  --tv-ink-3: rgb(140 140 142);
+  --tv-ink-3: rgb(112 112 114);
   --tv-hover: rgb(0 0 0 / 0.055);
   --tv-active: rgb(0 0 0 / 0.115);
   --tv-border: rgb(0 0 0 / 0.08);
   --tv-border-strong: rgb(0 0 0 / 0.14);
   --tv-accent: rgb(106 170 82);
   --tv-accent-soft: color-mix(in srgb, var(--tv-accent) 14%, transparent);
+  --tv-link: color-mix(in srgb, var(--tv-accent) 65%, rgb(15 15 15));
+  --tv-selection: color-mix(in srgb, var(--tv-accent) 26%, transparent);
   --tv-glass: rgb(0 0 0 / 0.045);
   --tv-glass-hover: rgb(0 0 0 / 0.08);
   --tv-glass-composer-bg: rgb(255 255 255 / 0.35);
@@ -89,13 +91,15 @@ body[data-tivano-skin][data-tivano-appearance="dark"] {
   --tv-bubble: color-mix(in srgb, var(--tv-accent) 15%, rgb(30 30 32));
   --tv-ink: rgb(217 217 217);
   --tv-ink-2: rgb(148 148 148);
-  --tv-ink-3: rgb(112 112 112);
+  --tv-ink-3: rgb(136 136 139);
   --tv-hover: rgb(255 255 255 / 0.065);
   --tv-active: rgb(255 255 255 / 0.11);
   --tv-border: rgb(255 255 255 / 0.08);
   --tv-border-strong: rgb(255 255 255 / 0.14);
   --tv-accent: rgb(135 181 89);
   --tv-accent-soft: color-mix(in srgb, var(--tv-accent) 16%, transparent);
+  --tv-link: var(--tv-accent);
+  --tv-selection: color-mix(in srgb, var(--tv-accent) 34%, transparent);
   --tv-glass: rgb(255 255 255 / 0.06);
   --tv-glass-hover: rgb(255 255 255 / 0.1);
   --tv-glass-composer-bg: rgb(120 130 140 / 0.22);
@@ -164,7 +168,7 @@ body[data-tivano-skin] {
   --dsw-alias-brand-primary-new-colorprimary-new-color: var(--tv-accent) !important;
   --dsw-alias-state-business-primary: var(--tv-accent) !important;
   --dsw-alias-state-business-tertiary: var(--tv-accent-soft) !important;
-  --dsw-alias-link: var(--tv-accent) !important;
+  --dsw-alias-link: var(--tv-link) !important;
   --dsw-alias-trajectory-accent: var(--tv-accent) !important;
   --dsw-alias-button-info-fill: var(--tv-accent) !important;
   --dsw-alias-button-info-hover: color-mix(in srgb, var(--tv-accent) 86%, white) !important;
@@ -255,6 +259,11 @@ body[data-tivano-skin] [class*="_frame"][data-rightbar-fullscreen] > [data-right
 
 body[data-tivano-skin] [class*="_frame"] > [data-shell-bottom] {
   background: transparent !important;
+}
+
+body[data-tivano-skin] ::selection {
+  background: var(--tv-selection);
+  color: var(--tv-ink);
 }
 
 /* ---------- conversation header: larger title, no rule below ---------- */
@@ -463,19 +472,6 @@ body[data-tivano-skin] [data-conversation-scroll] {
 }
 
 body[data-tivano-skin] [data-conversation-scroll]::-webkit-scrollbar {
-  width: 0 !important;
-  height: 0 !important;
-  display: none !important;
-}
-
-body[data-tivano-skin] [data-rightbar-col],
-body[data-tivano-skin] [data-rightbar-col] * {
-  scrollbar-width: none !important;
-  -ms-overflow-style: none !important;
-}
-
-body[data-tivano-skin] [data-rightbar-col]::-webkit-scrollbar,
-body[data-tivano-skin] [data-rightbar-col] *::-webkit-scrollbar {
   width: 0 !important;
   height: 0 !important;
   display: none !important;
@@ -812,6 +808,7 @@ body[data-tivano-skin] .tvp .tvp-range:focus-visible {
     let weatherHoldUntil = 0
     let weatherLastRunning = false
     let weatherLastLive = 'idle'
+    let weatherLastFailure = null
     let weatherInitialized = false
     let weatherPreloaded = false
 
@@ -828,7 +825,7 @@ body[data-tivano-skin] .tvp .tvp-range:focus-visible {
     }
 
     function weatherAnimUrl(state, period, mode) {
-      return '/plugins/dsh-tivano-skin/assets/weather/' + state + '-' + period + '-' + mode + '.anim.png?v=4'
+      return '/plugins/dsh-tivano-skin/assets/weather/' + state + '-' + period + '-' + mode + '.anim.png?v=5'
     }
 
     let weatherVideo = null
@@ -859,7 +856,11 @@ body[data-tivano-skin] .tvp .tvp-range:focus-visible {
 
     function liveWeatherState() {
       if (document.querySelector('[data-approval-key], [data-question-key]')) return 'awaiting'
-      if (document.querySelector('[data-failed]')) return 'failed'
+      const failure = document.querySelector('[data-failed], [class*="_turnErrorRow"]')
+      if (failure && failure !== weatherLastFailure) {
+        weatherLastFailure = failure
+        if (weatherInitialized) return 'failed'
+      }
       return 'idle'
     }
 
