@@ -93,11 +93,11 @@ body[data-tivano-skin] {
   --tv-selection: color-mix(in srgb, var(--tv-accent) 26%, transparent);
   --tv-glass: rgb(0 0 0 / 0.045);
   --tv-glass-hover: rgb(0 0 0 / 0.08);
-  --tv-glass-composer-bg: rgb(255 255 255 / 0.35);
-  --tv-glass-rim-top: rgb(15 23 42 / 0.16);
-  --tv-glass-rim-mid: rgb(15 23 42 / 0.16);
-  --tv-glass-rim-bottom: rgb(15 23 42 / 0.16);
-  --tv-glass-composer-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 12px 30px rgb(0 0 0 / 0.07);
+  --tv-glass-composer-bg: linear-gradient(180deg, rgb(255 255 255 / 0.38), rgb(255 255 255 / 0.22));
+  --tv-glass-rim-top: rgb(255 255 255 / 0.85);
+  --tv-glass-rim-mid: rgb(15 23 42 / 0.08);
+  --tv-glass-rim-bottom: rgb(15 23 42 / 0.12);
+  --tv-glass-composer-shadow: inset 0 1px 0 rgb(255 255 255 / 0.7), 0 1px 2px rgb(0 0 0 / 0.05), 0 12px 30px rgb(0 0 0 / 0.08);
 }
 
 body[data-tivano-skin][data-tivano-appearance="dark"] {
@@ -127,11 +127,11 @@ body[data-tivano-skin][data-tivano-appearance="dark"] {
   --tv-selection: color-mix(in srgb, var(--tv-accent) 34%, transparent);
   --tv-glass: rgb(255 255 255 / 0.06);
   --tv-glass-hover: rgb(255 255 255 / 0.1);
-  --tv-glass-composer-bg: rgb(120 130 140 / 0.22);
-  --tv-glass-rim-top: rgb(190 206 222 / 0.28);
-  --tv-glass-rim-mid: rgb(171 190 209 / 0.10);
-  --tv-glass-rim-bottom: rgb(190 206 222 / 0.24);
-  --tv-glass-composer-shadow: 0 16px 40px rgb(0 0 0 / 0.4);
+  --tv-glass-composer-bg: linear-gradient(180deg, rgb(255 255 255 / 0.12), rgb(255 255 255 / 0.06));
+  --tv-glass-rim-top: rgb(255 255 255 / 0.24);
+  --tv-glass-rim-mid: rgb(255 255 255 / 0.08);
+  --tv-glass-rim-bottom: rgb(255 255 255 / 0.07);
+  --tv-glass-composer-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 16px 40px rgb(0 0 0 / 0.4);
 }
 
 ${ACCENTS.map(({ id, light, dark }) => {
@@ -328,18 +328,20 @@ body[data-tivano-skin] [data-composer-seat] {
 body[data-tivano-skin] [data-composer-card] {
   position: relative !important;
   background: var(--tv-glass-composer-bg) !important;
-  -webkit-backdrop-filter: blur(10px) saturate(1.45) brightness(1.04) !important;
-  backdrop-filter: blur(10px) saturate(1.45) brightness(1.04) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(1.5) brightness(1.02) !important;
+  backdrop-filter: blur(20px) saturate(1.5) brightness(1.02) !important;
   border: 0 !important;
   border-radius: 26px !important;
   box-shadow: var(--tv-glass-composer-shadow) !important;
 }
 
-@supports ((backdrop-filter: url(#tv-liquid-glass)) or (-webkit-backdrop-filter: url(#tv-liquid-glass))) {
-  body[data-tivano-skin] [data-composer-card] {
-    -webkit-backdrop-filter: url(#tv-liquid-glass) blur(8px) saturate(1.45) brightness(1.04) !important;
-    backdrop-filter: url(#tv-liquid-glass) blur(8px) saturate(1.45) brightness(1.04) !important;
-  }
+/* Text protection on clear glass (spec §2.5): a whisper of shadow so text
+ * stays readable wherever the refracted backdrop gets bright. */
+body[data-tivano-skin] [data-composer-card] {
+  text-shadow: 0 0.5px 2px rgb(255 255 255 / 0.45);
+}
+body[data-tivano-skin][data-tivano-appearance="dark"] [data-composer-card] {
+  text-shadow: 0 0.5px 2px rgb(0 0 0 / 0.32);
 }
 
 /* ---------- composer input line: slightly tighter ---------- */
@@ -1276,9 +1278,19 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
   body[data-tivano-skin] .tvp-btn,
   body[data-tivano-skin] .tvp-range::-webkit-slider-thumb { transition: none; }
 }
+
+/* ---------- reduced transparency: solid composer, no glass ---------- */
+@media (prefers-reduced-transparency: reduce) {
+  body[data-tivano-skin] {
+    --tv-glass-composer-bg: var(--tv-input);
+  }
+  body[data-tivano-skin] [data-composer-card] {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
 `
 
-    const FILTER_MARKUP = '<svg data-tivano-skin-filter width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none" aria-hidden="true"><filter id="tv-liquid-glass" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feImage href="data:image/png;base64,__B64__" x="0" y="0" width="100%" height="100%" preserveAspectRatio="none" result="map"/><feDisplacementMap in="SourceGraphic" in2="map" scale="30" xChannelSelector="R" yChannelSelector="G"/></filter></svg>'.replace('__B64__', 'iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAABV0lEQVR4nO3dy2oCURAA0UroD8/3RhQGJWAQJniZfZa1mDrg2ksXzsNNf+z71/4NXIEbsAF34AH8AE/gF3gBO/nPfnxex9yexxwfx1y3Y87veV+A4T39aGaliGbW7yGaWRelaGbdGaKZdXuOZtYzUjSzHlSjmfW2EM2sV7Zopv8XXJ/y959eAWQFkBVAVgBZAWQFkBVAVgBZAWQFkBVAVgBZAWQFkBVAVgBZAWQFkBVAVgBZAWQFkBVAVgBZAWQFkBVAVgBZAWQFkBVAVgBZAWQFkBVAVgBZAWQFkBVAVgBZAWQFkBVAVgBZAWQFkBVAVgBZAWQFkBVAVgBZAWQFkBVAVgBZAWQFkBVAVgBZAWQFkBVAVgBZAWQFkBVAVgBZAWQFkBVA1iI3WQFk7ZKUtU1V1j5hWRu1Ze2Ulw13+wjnNmz2Ec5tuNlHOLfhah/h3IaLfQRO7Q+UkDBvWsaQTAAAAABJRU5ErkJggg==')
 
     const FOLDER_ICON_MARKUP = `<defs><linearGradient id="loS-__K__" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:color-mix(in srgb,var(--ki-c,currentColor) 62.9%,#fff)"/><stop offset="1" style="stop-color:color-mix(in srgb,var(--ki-c,currentColor) 74.7%,#fff)"/></linearGradient><linearGradient id="upS-__K__" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:color-mix(in srgb,var(--ki-c,currentColor) 29.6%,#fff)"/><stop offset="1" style="stop-color:color-mix(in srgb,var(--ki-c,currentColor) 47.9%,#fff)"/></linearGradient><linearGradient id="lo-__K__-943" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:color-mix(in srgb,var(--ki-c,currentColor) 62.9%,#fff)"/><stop offset="0.943" style="stop-color:color-mix(in srgb,var(--ki-c,currentColor) 73.2%,#fff)"/><stop offset="0.943" style="stop-color:color-mix(in srgb,var(--ki-c,currentColor) 90.7%,#000)"/><stop offset="1" style="stop-color:color-mix(in srgb,var(--ki-c,currentColor) 60.3%,#fff)"/></linearGradient><linearGradient id="up-__K__-933" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:color-mix(in srgb,var(--ki-c,currentColor) 29.6%,#fff)"/><stop offset="0.933" style="stop-color:color-mix(in srgb,var(--ki-c,currentColor) 45.1%,#fff)"/><stop offset="0.933" style="stop-color:color-mix(in srgb,var(--ki-c,currentColor) 68.6%,#fff)"/><stop offset="1" style="stop-color:color-mix(in srgb,var(--ki-c,currentColor) 60.3%,#fff)"/></linearGradient><filter id="sh-__K__" x="-22" y="-22" width="66" height="66" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="2"/><feOffset dy="2" result="o"/><feFlood style="flood-color:color-mix(in srgb,var(--ki-c,currentColor) 67.8%,#fff)" flood-opacity="0.21"/><feComposite in2="o" operator="in"/><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter><filter id="hi-__K__" x="-22" y="-22" width="66" height="66" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="a"/><feOffset in="a" dy="0.7"/><feGaussianBlur stdDeviation="0.35"/><feComposite in2="a" operator="arithmetic" k2="-1" k3="1"/><feColorMatrix type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.5 0"/><feBlend in2="SourceGraphic" mode="overlay"/></filter><mask id="ol-__K__-0" maskUnits="userSpaceOnUse" x="-40" y="-40" width="111" height="109"><rect x="-40" y="-40" width="111" height="109" fill="#fff"/><path d="M4 4.2Q4 2 6.2 2L9.8 2Q11.2 2 12.19 2.99L13.21 4.01Q14.2 5 15.6 5L24.8 5Q27 5 27 7.2L27 20.8Q27 23 24.8 23L6.2 23Q4 23 4 20.8Z" fill="#000"/></mask><mask id="ol-__K__-1" maskUnits="userSpaceOnUse" x="-40" y="-40" width="111" height="109"><rect x="-40" y="-40" width="111" height="109" fill="#fff"/><path d="M4 7.2Q4 5 6.2 5L24.8 5Q27 5 27 7.2L27 20.8Q27 23 24.8 23L6.2 23Q4 23 4 20.8Z" fill="#000"/></mask></defs><path d="M4 4.2Q4 2 6.2 2L9.8 2Q11.2 2 12.19 2.99L13.21 4.01Q14.2 5 15.6 5L24.8 5Q27 5 27 7.2L27 20.8Q27 23 24.8 23L6.2 23Q4 23 4 20.8Z" fill="none" stroke-width="1" data-under="0" stroke="url(#lo-__K__-943)"/><g filter="url(#sh-__K__)"><path data-n="back" fill="url(#lo-__K__-943)" d="M4 4.2Q4 2 6.2 2L9.8 2Q11.2 2 12.19 2.99L13.21 4.01Q14.2 5 15.6 5L24.8 5Q27 5 27 7.2L27 20.8Q27 23 24.8 23L6.2 23Q4 23 4 20.8Z" data-over="0"/></g><path data-n="backO" d="M4 4.2Q4 2 6.2 2L9.8 2Q11.2 2 12.19 2.99L13.21 4.01Q14.2 5 15.6 5L24.8 5Q27 5 27 7.2L27 20.8Q27 23 24.8 23L6.2 23Q4 23 4 20.8Z" mask="url(#ol-__K__-0)" fill="none" stroke-width="2" style="stroke:var(--ki-e,var(--ki-c,currentColor))"/><g data-n="file" transform="translate(7 9)"><path d="M0 1Q0 0 1 0L16 0Q17 0 17 1L17 8Q17 9 16 9L1 9Q0 9 0 8Z" fill="#fff"/><path d="M5.5 2.3H11.5" stroke-width="1.6" fill="none" stroke-linecap="round" style="stroke:color-mix(in srgb,var(--ki-c,currentColor) 26.2%,#fff)"/></g><path d="M4 7.2Q4 5 6.2 5L24.8 5Q27 5 27 7.2L27 20.8Q27 23 24.8 23L6.2 23Q4 23 4 20.8Z" fill="none" stroke-width="1" data-under="1" stroke="url(#up-__K__-933)"/><g filter="url(#hi-__K__)"><path data-n="front" fill="url(#up-__K__-933)" d="M4 7.2Q4 5 6.2 5L24.8 5Q27 5 27 7.2L27 20.8Q27 23 24.8 23L6.2 23Q4 23 4 20.8Z" data-over="1"/></g><path data-n="frontO" d="M4 7.2Q4 5 6.2 5L24.8 5Q27 5 27 7.2L27 20.8Q27 23 24.8 23L6.2 23Q4 23 4 20.8Z" mask="url(#ol-__K__-1)" fill="none" stroke-width="2" style="stroke:var(--ki-e,var(--ki-c,currentColor))"/>`
 
@@ -2210,11 +2222,6 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
       style.setAttribute('data-tivano-skin-style', '')
       style.textContent = CSS
       document.head.appendChild(style)
-      const holder = document.createElement('div')
-      holder.setAttribute('data-tivano-skin-filter-host', '')
-      holder.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden;pointer-events:none'
-      holder.innerHTML = FILTER_MARKUP
-      document.body?.appendChild(holder)
       const mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null
       const onMq = () => { if (settings.appearance === 'system') { weatherPosterMode = ''; applyAll() } }
       try { mq?.addEventListener('change', onMq) } catch {}
@@ -2366,7 +2373,6 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
           body.style.removeProperty('--tv-wallpaper')
         }
         for (const [btn, saved] of panelTitles) restorePanelTitle(btn, saved)
-        holder.remove()
         style.remove()
       }
     }
