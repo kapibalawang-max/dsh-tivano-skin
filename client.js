@@ -86,7 +86,10 @@ body[data-tivano-skin] {
   --tv-border-strong: rgb(0 0 0 / 0.14);
   --tv-accent: ${ACCENTS[0].light};
   --tv-accent-soft: color-mix(in srgb, var(--tv-accent) 14%, transparent);
-  --tv-link: color-mix(in srgb, var(--tv-accent) 65%, rgb(15 15 15));
+  --tv-link: color-mix(in srgb, var(--tv-accent) 50%, rgb(28 28 30));
+  --tv-accent-on: rgb(22 24 28);
+  --tv-accent-fill: var(--tv-accent);
+  --tv-accent-hover: color-mix(in srgb, var(--tv-accent) 88%, white);
   --tv-selection: color-mix(in srgb, var(--tv-accent) 26%, transparent);
   --tv-glass: rgb(0 0 0 / 0.045);
   --tv-glass-hover: rgb(0 0 0 / 0.08);
@@ -118,6 +121,9 @@ body[data-tivano-skin][data-tivano-appearance="dark"] {
   --tv-accent: ${ACCENTS[0].dark};
   --tv-accent-soft: color-mix(in srgb, var(--tv-accent) 16%, transparent);
   --tv-link: var(--tv-accent);
+  --tv-accent-on: rgb(22 24 28);
+  --tv-accent-fill: var(--tv-accent);
+  --tv-accent-hover: color-mix(in srgb, var(--tv-accent) 88%, white);
   --tv-selection: color-mix(in srgb, var(--tv-accent) 34%, transparent);
   --tv-glass: rgb(255 255 255 / 0.06);
   --tv-glass-hover: rgb(255 255 255 / 0.1);
@@ -128,12 +134,31 @@ body[data-tivano-skin][data-tivano-appearance="dark"] {
   --tv-glass-composer-shadow: 0 16px 40px rgb(0 0 0 / 0.4);
 }
 
-${ACCENTS.map(({ id, light, dark }) => `
+${ACCENTS.map(({ id, light, dark }) => {
+  const onColors = hex => {
+    const m = hex.match(/\d+/g).map(Number)
+    const lum = c => {
+      const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4) }
+      return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2])
+    }
+    const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05) }
+    const ink = [22, 24, 28], white = [255, 255, 255]
+    const darkText = ratio(ink, m) >= ratio(white, m)
+    const on = darkText ? ink : white
+    const away = darkText ? white : [0, 0, 0]
+    const mix = (a, b, t) => a.map((v, i) => Math.round(v * (1 - t) + b[i] * t))
+    const fill = ratio(on, m) >= 4.5 ? m : mix(m, away, 0.12)
+    const rgb = c => 'rgb(' + c.join(' ') + ')'
+    return { on: rgb(on), fill: rgb(fill), hover: rgb(mix(fill, away, 0.12)) }
+  }
+  const l = onColors(light), d = onColors(dark)
+  return `
 body[data-tivano-skin][data-tivano-accent="${id}"],
-body[data-tivano-skin] .tvp-swatch[data-accent="${id}"] { --tv-accent: ${light}; }
+body[data-tivano-skin] .tvp-swatch[data-accent="${id}"] { --tv-accent: ${light}; --tv-accent-on: ${l.on}; --tv-accent-fill: ${l.fill}; --tv-accent-hover: ${l.hover}; }
 body[data-tivano-skin][data-tivano-appearance="dark"][data-tivano-accent="${id}"],
-body[data-tivano-skin][data-tivano-appearance="dark"] .tvp-swatch[data-accent="${id}"] { --tv-accent: ${dark}; }
-`).join('')}
+body[data-tivano-skin][data-tivano-appearance="dark"] .tvp-swatch[data-accent="${id}"] { --tv-accent: ${dark}; --tv-accent-on: ${d.on}; --tv-accent-fill: ${d.fill}; --tv-accent-hover: ${d.hover}; }
+`
+}).join('')}
 
 body[data-tivano-skin] {
   color-scheme: light;
@@ -175,8 +200,9 @@ body[data-tivano-skin] {
   --dsw-alias-trajectory-accent: var(--tv-accent) !important;
   --dsw-alias-label-deep-diving: color-mix(in srgb, var(--tv-accent) 70%, var(--tv-ink)) !important;
   --dsw-alias-label-deep-diving-shimmer: color-mix(in srgb, var(--tv-accent) 35%, var(--tv-ink)) !important;
-  --dsw-alias-button-info-fill: var(--tv-accent) !important;
-  --dsw-alias-button-info-hover: color-mix(in srgb, var(--tv-accent) 86%, white) !important;
+  --dsw-alias-button-info-fill: var(--tv-accent-fill) !important;
+  --dsw-alias-button-info-hover: var(--tv-accent-hover) !important;
+  --dsw-alias-label-on-color: var(--tv-accent-on) !important;
   --dsw-alias-interactive-bg-hover-accent: var(--tv-accent-soft) !important;
   --dsw-focus-ring-color: var(--tv-accent) !important;
   background-color: var(--tv-canvas) !important;
@@ -625,9 +651,20 @@ body[data-tivano-skin] [class*="_sidebarCol"] [class*="_panelList"] > [class*="_
 }
 
 body[data-tivano-skin] [class*="_sidebarCol"] [class*="_panelList"] > [class*="_panelEntry"]:hover,
-body[data-tivano-skin] [class*="_sidebarCol"] [class*="_panelList"] > [class*="_panelEntry"][class*="_panelEntryActive"],
 body[data-tivano-skin] [class*="_sidebarCol"] [class*="_panelList"] > [class*="_moreAnchor"]:hover {
   background: var(--tv-hover) !important;
+}
+
+/* Current panel: accent-tinted ground + accent icon, distinct from the
+ * neutral hover above (shared gray made two entries look selected at once). */
+body[data-tivano-skin] [class*="_sidebarCol"] [class*="_panelList"] > [class*="_panelEntry"][class*="_panelEntryActive"] {
+  background: var(--tv-accent-soft) !important;
+}
+body[data-tivano-skin] [class*="_sidebarCol"] [class*="_panelList"] > [class*="_panelEntry"][class*="_panelEntryActive"] [class*="_panelRow"] svg {
+  color: var(--tv-accent) !important;
+}
+body[data-tivano-skin] [class*="_sidebarCol"] [class*="_panelList"] > [class*="_panelEntry"][class*="_panelEntryActive"]:hover {
+  background: color-mix(in srgb, var(--tv-accent) 20%, transparent) !important;
 }
 
 body[data-tivano-skin] [class*="_sidebarCol"] [class*="_panelList"] [class*="_panelRow"] {
@@ -890,14 +927,16 @@ body[data-tivano-skin] .tvp-seg button[aria-pressed="true"] {
 /* accent swatches */
 body[data-tivano-skin] .tvp-swatches {
   display: grid;
-  grid-template-columns: repeat(6, 34px);
+  grid-template-columns: repeat(6, 1fr);
   gap: 10px;
-  justify-content: start;
+  width: 100%;
+  height: 78px;
+  align-content: start;
 }
 body[data-tivano-skin] .tvp-swatch {
   position: relative;
   background: var(--tv-accent);
-  width: 34px;
+  width: 100%;
   height: 34px;
   padding: 0;
   border: 0;
@@ -912,7 +951,7 @@ body[data-tivano-skin] .tvp-swatch svg {
   inset: 0;
   width: 100%;
   height: 100%;
-  color: #fff;
+  color: var(--tv-accent-on);
   opacity: 0;
 }
 body[data-tivano-skin] .tvp-swatch[aria-checked="true"] {
@@ -1141,15 +1180,15 @@ body[data-tivano-skin] [data-plugin-panel] :is(.dmp-root, .dmp-modal-backdrop) b
   height: 30px !important;
   padding: 0 14px !important;
   border: 0.5px solid transparent !important;
-  background: var(--tv-accent) !important;
-  color: rgb(255 255 255) !important;
+  background: var(--tv-accent-fill) !important;
+  color: var(--tv-accent-on) !important;
   font-size: 12px !important;
   font-weight: 500 !important;
 }
 
 body[data-tivano-skin] [data-plugin-panel] :is(.dmp-root, .dmp-modal-backdrop) button.dmp-btn.dmp-primary:hover:not(:disabled),
 body[data-tivano-skin] [data-plugin-panel] :is(.dmp-root, .dmp-modal-backdrop) button.dmp-btn.dmp-danger:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--tv-accent) 86%, white) !important;
+  background: var(--tv-accent-hover) !important;
 }
 
 body[data-tivano-skin] [data-plugin-panel] :is(.dmp-root, .dmp-modal-backdrop) .dmp-btn svg,
@@ -1195,14 +1234,14 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-root button.dmp-play-big {
   width: 36px !important;
   height: 36px !important;
   border-radius: 999px !important;
-  background: var(--tv-accent) !important;
-  color: rgb(255 255 255) !important;
+  background: var(--tv-accent-fill) !important;
+  color: var(--tv-accent-on) !important;
   box-shadow: none !important;
   transition: transform 120ms ease-out, background-color 150ms ease-out !important;
 }
 
 body[data-tivano-skin] [data-plugin-panel] .dmp-root button.dmp-play-big:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--tv-accent) 86%, white) !important;
+  background: var(--tv-accent-hover) !important;
   transform: scale(1.04) !important;
 }
 
@@ -1781,9 +1820,9 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
       if (typeof panel.animate !== 'function') return
       if (mpState.pageAnimation) { try { mpState.pageAnimation.cancel() } catch {} }
       const anim = panel.animate([
-        { opacity: 0, transform: 'translate3d(0, 10px, 0) scale(0.985)', filter: 'blur(6px)' },
-        { opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)', filter: 'blur(0)' },
-      ], { duration: 420, easing: 'cubic-bezier(0.18, 1.16, 0.3, 1)' })
+        { opacity: 0, transform: 'translate3d(0, 4px, 0)' },
+        { opacity: 1, transform: 'translate3d(0, 0, 0)' },
+      ], { duration: 240, easing: 'cubic-bezier(0, 0, 0.2, 1)' })
       mpState.pageAnimation = anim
       anim.finished.catch(() => {}).then(() => { if (mpState.pageAnimation === anim) mpState.pageAnimation = null })
     }
@@ -1794,10 +1833,19 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
         if (!mpState.beforePage || mpState.navPending) return
         mpState.navPending = window.requestAnimationFrame(checkPageEnter)
       })
+      const isNavTarget = el => {
+        if (!el || typeof el.closest !== 'function') return false
+        // Only arm the page transition for real navigation: sidebar panel
+        // entries, session rows, and rows inside the main panel. Ordinary
+        // clicks (buttons, toggles, checkboxes) never arm the observer.
+        if (el.closest('[class*="_sidebarCol"] [class*="_panelRow"], [class*="_sidebarCol"] [class*="_sessionRow"]')) return true
+        const mainPanel = document.querySelector('[class*="_mainPanel"]')
+        return !!mainPanel && mainPanel.contains(el) && !!el.closest('button, a, [role="button"], [data-row-key]')
+      }
       mpState.listeners = {
-        click: () => armPageEnter(),
+        click: e => { if (isNavTarget(e.target)) armPageEnter() },
         keydown: e => {
-          if (['Enter', ' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Escape'].includes(e.key)) armPageEnter()
+          if (['Enter', ' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Escape'].includes(e.key) && isNavTarget(e.target)) armPageEnter()
         },
         reduced: () => { if (motionReduced()) disarmPageEnter() },
       }
