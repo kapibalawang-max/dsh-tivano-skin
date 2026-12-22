@@ -1055,6 +1055,144 @@ body[data-tivano-skin] [data-plugin-panel] [class*="_pageTabList"] {
   border-radius: 10px !important;
 }
 
+/* third-party plugin pages mounted in the main slot (e.g. music box): match host button buttons */
+body[data-tivano-skin] [data-plugin-panel] :is(.dmp-root, .dmp-modal-backdrop) button[class*="dmp-"] {
+  border-radius: 8px !important;
+  transition: background-color 150ms ease-out, color 150ms ease-out, border-color 150ms ease-out !important;
+}
+
+body[data-tivano-skin] [data-plugin-panel] .dmp-root button.dmp-btn:not(.dmp-ghost, .dmp-soft-danger),
+body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop button.dmp-btn:not(.dmp-ghost, .dmp-soft-danger, .dmp-primary, .dmp-danger) {
+  height: 30px !important;
+  padding: 0 12px !important;
+  border: 0.5px solid var(--tv-border-strong) !important;
+  background: var(--tv-card) !important;
+  color: var(--dsw-alias-label-primary) !important;
+  font-size: 12px !important;
+  line-height: 18px !important;
+  font-weight: 500 !important;
+  box-shadow: none !important;
+}
+
+body[data-tivano-skin] [data-plugin-panel] .dmp-root button.dmp-btn:not(.dmp-ghost, .dmp-soft-danger):hover:not(:disabled),
+body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop button.dmp-btn:not(.dmp-ghost, .dmp-soft-danger, .dmp-primary, .dmp-danger):hover:not(:disabled) {
+  background: var(--tv-hover) !important;
+  border-color: var(--tv-border-strong) !important;
+}
+
+body[data-tivano-skin] [data-plugin-panel] :is(.dmp-root, .dmp-modal-backdrop) button.dmp-btn.dmp-ghost {
+  height: 30px !important;
+  padding: 0 10px !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: var(--dsw-alias-label-secondary) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+}
+
+body[data-tivano-skin] [data-plugin-panel] :is(.dmp-root, .dmp-modal-backdrop) button.dmp-btn.dmp-ghost:hover:not(:disabled) {
+  background: var(--tv-hover) !important;
+  color: var(--dsw-alias-label-primary) !important;
+}
+
+body[data-tivano-skin] [data-plugin-panel] :is(.dmp-root, .dmp-modal-backdrop) button.dmp-btn.dmp-soft-danger {
+  color: var(--dsw-alias-state-error-primary) !important;
+}
+
+body[data-tivano-skin] [data-plugin-panel] :is(.dmp-root, .dmp-modal-backdrop) button.dmp-btn.dmp-primary:not(:disabled),
+body[data-tivano-skin] [data-plugin-panel] :is(.dmp-root, .dmp-modal-backdrop) button.dmp-btn.dmp-danger:not(:disabled) {
+  height: 30px !important;
+  padding: 0 14px !important;
+  border: 0.5px solid transparent !important;
+  background: var(--tv-accent) !important;
+  color: rgb(255 255 255) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+}
+
+body[data-tivano-skin] [data-plugin-panel] :is(.dmp-root, .dmp-modal-backdrop) button.dmp-btn.dmp-primary:hover:not(:disabled),
+body[data-tivano-skin] [data-plugin-panel] :is(.dmp-root, .dmp-modal-backdrop) button.dmp-btn.dmp-danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--tv-accent) 86%, white) !important;
+}
+
+body[data-tivano-skin] [data-plugin-panel] :is(.dmp-root, .dmp-modal-backdrop) .dmp-btn svg,
+body[data-tivano-skin] [data-plugin-panel] .dmp-root button.dmp-icon-btn svg {
+  width: 14px !important;
+  height: 14px !important;
+}
+
+body[data-tivano-skin] [data-plugin-panel] .dmp-root button.dmp-icon-btn {
+  width: 28px !important;
+  height: 28px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: var(--dsw-alias-label-secondary) !important;
+}
+
+body[data-tivano-skin] [data-plugin-panel] .dmp-root button.dmp-icon-btn:hover:not(:disabled) {
+  background: var(--tv-hover) !important;
+  color: var(--dsw-alias-label-primary) !important;
+}
+
+body[data-tivano-skin] [data-plugin-panel] .dmp-root button.dmp-icon-btn.is-active {
+  background: var(--tv-accent-soft) !important;
+  color: var(--tv-accent) !important;
+}
+
+body[data-tivano-skin] [data-plugin-panel] .dmp-root button.dmp-icon-btn.is-danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 10%, transparent) !important;
+  color: var(--dsw-alias-state-error-primary) !important;
+}
+
+body[data-tivano-skin] [data-plugin-panel] .dmp-root .dmp-player button.dmp-icon-btn {
+  color: var(--dsw-alias-label-primary) !important;
+}
+
+body[data-tivano-skin] [data-plugin-panel] .dmp-root .dmp-player button.dmp-icon-btn.is-active {
+  background: var(--tv-accent-soft) !important;
+  color: var(--tv-accent) !important;
+}
+
+body[data-tivano-skin] [data-plugin-panel] .dmp-root button.dmp-play-big {
+  width: 36px !important;
+  height: 36px !important;
+  border-radius: 999px !important;
+  background: var(--tv-accent) !important;
+  color: rgb(255 255 255) !important;
+  box-shadow: none !important;
+  transition: transform 120ms ease-out, background-color 150ms ease-out !important;
+}
+
+body[data-tivano-skin] [data-plugin-panel] .dmp-root button.dmp-play-big:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--tv-accent) 86%, white) !important;
+  transform: scale(1.04) !important;
+}
+
+body[data-tivano-skin] [data-plugin-panel] .dmp-root button.dmp-play-big:disabled {
+  opacity: 0.4 !important;
+}
+
+body[data-tivano-skin] [data-plugin-panel] .dmp-root button:is(.dmp-index-btn, .dmp-track-title-btn, .dmp-link-btn) {
+  border-radius: 8px !important;
+  color: var(--dsw-alias-link) !important;
+}
+
+body[data-tivano-skin] [data-plugin-panel] .dmp-root button:is(.dmp-index-btn, .dmp-track-title-btn, .dmp-link-btn):hover:not(:disabled) {
+  background: var(--tv-hover) !important;
+  color: var(--dsw-alias-label-primary) !important;
+}
+
+body[data-tivano-skin] [data-plugin-panel] :is(.dmp-root, .dmp-modal-backdrop) button:focus-visible {
+  outline: 2px solid var(--tv-accent) !important;
+  outline-offset: 2px !important;
+}
+
+body[data-tivano-skin] [data-plugin-panel] .dmp-root .dmp-btn:disabled,
+body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled {
+  opacity: 0.45 !important;
+}
+
 /* third-party plugin pages: buttons without a host size class get tivano rounding */
 body[data-tivano-skin] [data-plugin-panel] button:not([class]) {
   border-radius: 8px !important;
