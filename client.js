@@ -942,112 +942,24 @@ body[data-tivano-skin] .tvp .tvp-range:focus-visible {
 }
 
 
-/* ---------- plugin page (built-in plugin manager + third-party plugin pages) ---------- */
-body[data-tivano-skin] [data-plugin-panel],
-body[data-tivano-skin] [data-plugin-panel] button[class*="_footAction"] {
+/* ---------- plugin page (built-in plugin manager + third-party plugin pages) ----------
+ * Only align design tokens and focus rings with the rest of the skin. Do not restyle
+ * host buttons: the built-in page has its own split-button geometry and states. */
+body[data-tivano-skin] [data-plugin-panel] {
   --dsw-radius-sm: 6px;
   --dsw-radius-md: 8px;
   --dsw-radius-lg: 12px;
   --dsw-radius-xl: 16px;
 }
 
-body[data-tivano-skin] [data-plugin-panel] button:is([class*="_addButton"], [class*="_addPrimary"], [class*="_addMore"], [class*="_footAction"], [class*="_failureRetry"]):not(:disabled) {
-  height: 30px !important;
-  padding: 0 12px !important;
-  border: 0.5px solid var(--tv-border-strong) !important;
-  border-radius: 8px !important;
-  background: var(--tv-card) !important;
-  color: var(--dsw-alias-label-primary) !important;
-  font-size: 12px !important;
-  font-weight: 500 !important;
-  line-height: 18px !important;
-  box-shadow: none !important;
-  transition: background-color 150ms ease-out, color 150ms ease-out, border-color 150ms ease-out !important;
-}
-
-body[data-tivano-skin] [data-plugin-panel] button:is([class*="_addButton"], [class*="_addPrimary"], [class*="_addMore"], [class*="_footAction"], [class*="_failureRetry"]):not(:disabled):hover {
-  background: var(--tv-hover) !important;
-}
-
-body[data-tivano-skin] [data-plugin-panel] button:is([class*="_addPrimary"], [class*="_addMore"]):not(:disabled) {
-  border-color: transparent !important;
-  background: var(--tv-accent) !important;
-  color: rgb(255 255 255) !important;
-}
-
-body[data-tivano-skin] [data-plugin-panel] button:is([class*="_addPrimary"], [class*="_addMore"]):not(:disabled):hover {
-  background: color-mix(in srgb, var(--tv-accent) 86%, white) !important;
-}
-
-body[data-tivano-skin] [data-plugin-panel] button[class*="_addMore"]:not(:disabled) {
-  border-left-color: color-mix(in srgb, rgb(255 255 255) 30%, transparent) !important;
-  padding-left: 8px !important;
-}
-
-body[data-tivano-skin] [data-plugin-panel] button[class*="_addButton"]:not(:disabled) svg,
-body[data-tivano-skin] [data-plugin-panel] button[class*="_footAction"]:not(:disabled) svg {
-  width: 14px !important;
-  height: 14px !important;
-}
-
-body[data-tivano-skin] [data-plugin-panel] button:is([class*="_addButton"], [class*="_addPrimary"], [class*="_addMore"], [class*="_footAction"], [class*="_failureRetry"]):disabled {
-  border: 0.5px solid transparent !important;
-  border-radius: 8px !important;
-  box-shadow: none !important;
-  opacity: 0.45 !important;
-}
-
-body[data-tivano-skin] [data-plugin-panel] button[class*="_addButton"],
-body[data-tivano-skin] [data-plugin-panel] button[class*="_addPrimary"] {
-  width: 30px !important;
-  min-width: 30px !important;
-  padding: 0 !important;
-}
-
-body[data-tivano-skin] [data-plugin-panel] button:is([class*="_addButton"], [class*="_addPrimary"], [class*="_addMore"], [class*="_footAction"], [class*="_failureRetry"], [class*="_crumb"], [class*="_groupMore"], [class*="_detailsToggle"], [class*="_guideToggle"], [class*="_registryToggle"], [class*="_infoButton"], [class*="_deleteButton"], [class*="_moreBack"]):focus-visible,
+body[data-tivano-skin] [data-plugin-panel] button:focus-visible,
 body[data-tivano-skin] [data-plugin-panel] [class*="_cardLink"]:focus-visible {
   outline: 2px solid var(--tv-accent) !important;
   outline-offset: 2px;
 }
 
-body[data-tivano-skin] [data-plugin-panel] [class*="_cardLink"],
-body[data-tivano-skin] [data-plugin-panel] [class*="_card"] {
-  border-radius: 16px !important;
-}
-
 body[data-tivano-skin] [data-plugin-panel] [class*="_cardLink"] {
-  transition: background-color 150ms ease-out !important;
-}
-
-body[data-tivano-skin] [data-plugin-panel] [class*="_cardOpen"]:hover,
-body[data-tivano-skin] [data-plugin-panel] button[class*="_crumb"]:hover,
-body[data-tivano-skin] [data-plugin-panel] button[class*="_groupMore"]:hover,
-body[data-tivano-skin] [data-plugin-panel] button[class*="_detailsToggle"]:hover,
-body[data-tivano-skin] [data-plugin-panel] button[class*="_guideToggle"]:hover {
-  color: var(--dsw-alias-label-primary) !important;
-}
-
-body[data-tivano-skin] [data-plugin-panel] button[class*="_registryToggle"] {
-  border-radius: 8px !important;
-  background: var(--tv-layer-2) !important;
-  transition: background-color 150ms ease-out !important;
-}
-
-body[data-tivano-skin] [data-plugin-panel] button[class*="_registryToggle"]:hover {
-  background: var(--tv-hover) !important;
-}
-
-body[data-tivano-skin] [data-plugin-panel] button[class*="_infoButton"],
-body[data-tivano-skin] [data-plugin-panel] button[class*="_deleteButton"],
-body[data-tivano-skin] [data-plugin-panel] button[class*="_moreBack"] {
-  border-radius: 8px !important;
-  transition: background-color 150ms ease-out !important;
-}
-
-body[data-tivano-skin] [data-plugin-panel] button[class*="_infoButton"]:hover,
-body[data-tivano-skin] [data-plugin-panel] button[class*="_deleteButton"]:hover,
-body[data-tivano-skin] [data-plugin-panel] button[class*="_moreBack"]:hover {
-  background: var(--tv-hover) !important;
+  border-radius: 16px !important;
 }
 
 body[data-tivano-skin] [data-plugin-panel] [class*="_pageTabList"] {
@@ -1191,11 +1103,6 @@ body[data-tivano-skin] [data-plugin-panel] :is(.dmp-root, .dmp-modal-backdrop) b
 body[data-tivano-skin] [data-plugin-panel] .dmp-root .dmp-btn:disabled,
 body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled {
   opacity: 0.45 !important;
-}
-
-/* third-party plugin pages: buttons without a host size class get tivano rounding */
-body[data-tivano-skin] [data-plugin-panel] button:not([class]) {
-  border-radius: 8px !important;
 }
 
 /* ---------- motion: page transition ---------- */
