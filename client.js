@@ -962,11 +962,6 @@ body[data-tivano-skin] [data-plugin-panel] [class*="_cardLink"] {
   border-radius: 16px !important;
 }
 
-body[data-tivano-skin] [data-plugin-panel] [class*="_pageTabList"] {
-  padding: 3px !important;
-  border-radius: 10px !important;
-}
-
 /* third-party plugin pages mounted in the main slot (e.g. music box): match host button buttons */
 body[data-tivano-skin] [data-plugin-panel] :is(.dmp-root, .dmp-modal-backdrop) button[class*="dmp-"] {
   border-radius: 8px !important;
