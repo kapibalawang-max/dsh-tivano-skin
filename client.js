@@ -963,35 +963,9 @@ body[data-tivano-skin] .tvp .tvp-range:focus-visible {
     transform: none !important;
     transition: none !important;
   }
-  body[data-tivano-skin][data-tivano-motion="on"] [role="treeitem"][data-row-key^="session:"][aria-selected="true"]::before {
-    content: '';
-    position: absolute;
-    left: 2px;
-    top: 6px;
-    bottom: 6px;
-    width: 3px;
-    border-radius: 999px;
-    background: var(--tv-accent);
-    box-shadow: 0 0 10px color-mix(in srgb, var(--tv-accent) 55%, transparent);
-    pointer-events: none;
-  }
-  body[data-tivano-skin][data-tivano-motion="on"] [role="treeitem"][data-row-key^="session:"] {
-    position: relative;
-    transition: background-color 200ms ease-out, box-shadow 200ms ease-out;
-  }
   body[data-tivano-skin][data-tivano-motion="on"] button[class*="_newSession"],
   body[data-tivano-skin][data-tivano-motion="on"] [data-composer-card] button[class*="_primary"] {
     transform: translate3d(var(--tv-mag-x, 0px), var(--tv-mag-y, 0px), 0) !important;
-  }
-  @media (hover: hover) and (pointer: fine) {
-    body[data-tivano-skin][data-tivano-motion="on"] [role="treeitem"][data-row-key],
-    body[data-tivano-skin][data-tivano-motion="on"] button[class*="_panelRow"] {
-      transition: background-color 200ms ease-out, translate 240ms cubic-bezier(0.22, 1.28, 0.36, 1), box-shadow 240ms ease-out;
-    }
-    body[data-tivano-skin][data-tivano-motion="on"] [role="treeitem"][data-row-key]:hover,
-    body[data-tivano-skin][data-tivano-motion="on"] button[class*="_panelRow"]:hover {
-      translate: 2px 0;
-    }
   }
   body[data-tivano-skin][data-tivano-motion="on"] pre {
     transition: transform 240ms ease-out, box-shadow 240ms ease-out;
