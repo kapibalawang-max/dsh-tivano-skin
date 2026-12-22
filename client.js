@@ -626,38 +626,67 @@ body[data-tivano-skin] [class*="_sidebarCol"] [class*="_panelList"] > [class*="_
 }
 
 body[data-tivano-skin] [class*="_sidebarCol"] [class*="_panelList"] [class*="_panelUnpin"] {
-  display: inline-flex !important;
-  position: absolute !important;
-  top: -3px !important;
-  right: -3px !important;
-  width: 15px !important;
-  height: 15px !important;
-  padding: 2px !important;
-  align-items: center !important;
-  justify-content: center !important;
-  border: 0.5px solid var(--tv-border-strong) !important;
-  border-radius: 50% !important;
-  background: var(--tv-card) !important;
-  color: var(--dsw-alias-label-secondary) !important;
-  opacity: 0 !important;
-  z-index: 2;
-  transition: opacity 120ms ease-out !important;
-}
-
-body[data-tivano-skin] [class*="_sidebarCol"] [class*="_panelList"] [class*="_panelUnpin"] svg {
-  width: 9px !important;
-  height: 9px !important;
-}
-
-body[data-tivano-skin] [class*="_sidebarCol"] [class*="_panelList"] > [class*="_panelEntry"]:hover [class*="_panelUnpin"],
-body[data-tivano-skin] [class*="_sidebarCol"] [class*="_panelList"] > [class*="_panelEntry"]:focus-within [class*="_panelUnpin"] {
-  opacity: 1 !important;
+  display: none !important;
 }
 
 @media (hover: none) {
   body[data-tivano-skin] [class*="_sidebarCol"] [class*="_panelList"] [class*="_panelUnpin"] {
+    display: inline-flex !important;
+    position: absolute !important;
+    top: -3px !important;
+    right: -3px !important;
+    width: 15px !important;
+    height: 15px !important;
+    padding: 2px !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border: 0.5px solid var(--tv-border-strong) !important;
+    border-radius: 50% !important;
+    background: var(--tv-card) !important;
+    color: var(--dsw-alias-label-secondary) !important;
     opacity: 1 !important;
+    z-index: 2;
   }
+  body[data-tivano-skin] [class*="_sidebarCol"] [class*="_panelList"] [class*="_panelUnpin"] svg {
+    width: 9px !important;
+    height: 9px !important;
+  }
+}
+
+/* ---------- panel unpin context menu ---------- */
+body[data-tivano-skin] .tv-ctx {
+  position: fixed;
+  z-index: 2147483000;
+  min-width: 132px;
+  padding: 4px;
+  border: 0.5px solid var(--tv-border-strong);
+  border-radius: 10px;
+  background: var(--tv-card);
+  box-shadow: var(--tv-card-shadow);
+  color: var(--tv-ink);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+body[data-tivano-skin] .tv-ctx button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+body[data-tivano-skin] .tv-ctx button:hover,
+body[data-tivano-skin] .tv-ctx button:focus-visible {
+  background: var(--tv-hover);
+  outline: none;
 }
 /* ---------- settings page ---------- */
 body[data-tivano-skin] .tvp {
@@ -1293,6 +1322,63 @@ body[data-tivano-skin] .tvp .tvp-range:focus-visible {
       }
     }
 
+    let panelMenu = null
+    let panelMenuCleanup = null
+
+    function hidePanelMenu() {
+      if (panelMenu) {
+        panelMenu.remove()
+        panelMenu = null
+      }
+      if (panelMenuCleanup) {
+        panelMenuCleanup()
+        panelMenuCleanup = null
+      }
+    }
+
+    function showPanelMenu(entry, x, y) {
+      const unpin = entry.querySelector('button[class*="_panelUnpin"]')
+      if (!unpin) return
+      hidePanelMenu()
+      const menu = document.createElement('div')
+      menu.className = 'tv-ctx'
+      menu.setAttribute('role', 'menu')
+      const item = document.createElement('button')
+      item.type = 'button'
+      item.setAttribute('role', 'menuitem')
+      item.textContent = unpin.getAttribute('aria-label') || '取消固定'
+      item.addEventListener('click', () => {
+        hidePanelMenu()
+        unpin.click()
+      })
+      menu.appendChild(item)
+      document.body.appendChild(menu)
+      const rect = menu.getBoundingClientRect()
+      menu.style.left = Math.max(4, Math.min(x, window.innerWidth - rect.width - 4)) + 'px'
+      menu.style.top = Math.max(4, Math.min(y, window.innerHeight - rect.height - 4)) + 'px'
+      panelMenu = menu
+      item.focus()
+      const onDown = event => {
+        if (!menu.contains(event.target)) hidePanelMenu()
+      }
+      const onKey = event => {
+        if (event.key === 'Escape') hidePanelMenu()
+      }
+      const onDismiss = () => hidePanelMenu()
+      document.addEventListener('pointerdown', onDown, true)
+      document.addEventListener('keydown', onKey, true)
+      window.addEventListener('blur', onDismiss)
+      window.addEventListener('scroll', onDismiss, true)
+      window.addEventListener('resize', onDismiss)
+      panelMenuCleanup = () => {
+        document.removeEventListener('pointerdown', onDown, true)
+        document.removeEventListener('keydown', onKey, true)
+        window.removeEventListener('blur', onDismiss)
+        window.removeEventListener('scroll', onDismiss, true)
+        window.removeEventListener('resize', onDismiss)
+      }
+    }
+
     /* ---------- motion: shared-element springs, magnetic pull, copy flash, page enter ---------- */
     const mpState = {
       listeners: null, raf: 0, pageAnimation: null, beforePage: null, navTimer: 0, navPending: 0, observer: null,
@@ -1897,6 +1983,13 @@ body[data-tivano-skin] .tvp .tvp-range:focus-visible {
       }
       syncPanelTabs()
       watchComposer()
+      const onPanelContextMenu = event => {
+        const entry = event.target.closest?.('[class*="_sidebarCol"] [class*="_panelList"] > [class*="_panelEntry"]')
+        if (!entry || !entry.querySelector('button[class*="_panelUnpin"]')) return
+        event.preventDefault()
+        showPanelMenu(entry, event.clientX, event.clientY)
+      }
+      document.addEventListener('contextmenu', onPanelContextMenu)
       const sidebar = '[class*="_sidebarCol"], [class*="_logoRow"], [class*="_newSessionRow"], [class*="_scrollRegion"], [data-conversation-content]'
       const composer = '[data-composer-card], [data-composer-dock]'
       const panels = '[class*="_panelList"]'
@@ -1938,6 +2031,8 @@ body[data-tivano-skin] .tvp .tvp-range:focus-visible {
       layout.observe(document.body, { subtree: true, childList: true, attributeFilter: ['data-conversation-session', 'aria-label'] })
       return () => {
         layout.disconnect()
+        document.removeEventListener('contextmenu', onPanelContextMenu)
+        hidePanelMenu()
         if (layoutFrame) window.cancelAnimationFrame(layoutFrame)
         uninstallMotion()
         if (applyAllFrame) window.cancelAnimationFrame(applyAllFrame)
