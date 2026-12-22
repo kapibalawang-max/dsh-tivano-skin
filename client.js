@@ -5,9 +5,10 @@ window.__ModuleLoader__.load({
     const h = React.createElement
     const ATTR = 'data-tivano-skin'
     const STORE_KEY = 'dsh-tivano-skin:settings'
+    const WALLPAPER_KEY = 'dsh-tivano-skin:wallpaper'
     const DEFAULTS = { transparency: 0, appearance: 'system', accent: 'system', wallpaper: '', weather: true, nav: true, width: 'default', motion: 'on' }
     const ACCENTS = [
-      { id: 'system', name: '系统强调色', light: 'rgb(135 181 89)', dark: 'rgb(135 181 89)' },
+      { id: 'system', name: '默认绿', light: 'rgb(106 170 82)', dark: 'rgb(135 181 89)' },
       { id: 'breeze', name: '牛油果', light: 'rgb(123 165 143)', dark: 'rgb(123 165 143)' },
       { id: 'everforest', name: '抹茶绿', light: 'rgb(141 161 1)', dark: 'rgb(167 192 128)' },
       { id: 'matrix', name: '翡翠绿', light: 'rgb(0 161 82)', dark: 'rgb(0 230 118)' },
@@ -23,6 +24,8 @@ window.__ModuleLoader__.load({
     let settings = loadSettings()
     let weatherEl = null
     let weatherTimer = null
+    let skinMounted = false
+    let wallpaperAttempt = 0
 
     function prefetchAsset(url) {
       try {
@@ -41,10 +44,19 @@ window.__ModuleLoader__.load({
         if (!raw) return { ...DEFAULTS }
         const parsed = JSON.parse(raw)
         const merged = { ...DEFAULTS, ...(parsed && typeof parsed === 'object' ? parsed : {}) }
+        const savedWallpaper = localStorage.getItem(WALLPAPER_KEY)
+        merged.wallpaper = savedWallpaper ?? merged.wallpaper
+        if (savedWallpaper !== null && 'wallpaper' in parsed) {
+          // Keep the original settings until the asset store is confirmed writable.
+          const { wallpaper: legacy, ...rest } = parsed
+          merged.legacyWallpaper = legacy
+        }
         if (merged.accent === 'green' || merged.accent === 'blue' || merged.accent === 'purple' || merged.accent === 'orange' || merged.accent === 'pink' || merged.accent === 'teal') merged.accent = 'system'
         if (!ACCENTS.some(item => item.id === merged.accent)) merged.accent = 'system'
         if (merged.width !== 'default' && merged.width !== 'full') merged.width = 'default'
         if (merged.nav !== false) merged.nav = true
+        // Older settings stored the motion switch as a boolean.
+        merged.motion = merged.motion === false || merged.motion === 'off' ? 'off' : 'on'
         return merged
       } catch {
         return { ...DEFAULTS }
@@ -72,7 +84,7 @@ body[data-tivano-skin] {
   --tv-active: rgb(0 0 0 / 0.115);
   --tv-border: rgb(0 0 0 / 0.08);
   --tv-border-strong: rgb(0 0 0 / 0.14);
-  --tv-accent: rgb(106 170 82);
+  --tv-accent: ${ACCENTS[0].light};
   --tv-accent-soft: color-mix(in srgb, var(--tv-accent) 14%, transparent);
   --tv-link: color-mix(in srgb, var(--tv-accent) 65%, rgb(15 15 15));
   --tv-selection: color-mix(in srgb, var(--tv-accent) 26%, transparent);
@@ -103,7 +115,7 @@ body[data-tivano-skin][data-tivano-appearance="dark"] {
   --tv-active: rgb(255 255 255 / 0.11);
   --tv-border: rgb(255 255 255 / 0.08);
   --tv-border-strong: rgb(255 255 255 / 0.14);
-  --tv-accent: rgb(135 181 89);
+  --tv-accent: ${ACCENTS[0].dark};
   --tv-accent-soft: color-mix(in srgb, var(--tv-accent) 16%, transparent);
   --tv-link: var(--tv-accent);
   --tv-selection: color-mix(in srgb, var(--tv-accent) 34%, transparent);
@@ -116,28 +128,12 @@ body[data-tivano-skin][data-tivano-appearance="dark"] {
   --tv-glass-composer-shadow: 0 16px 40px rgb(0 0 0 / 0.4);
 }
 
-body[data-tivano-skin][data-tivano-accent="breeze"] { --tv-accent: rgb(123 165 143); }
-body[data-tivano-skin][data-tivano-accent="everforest"] { --tv-accent: rgb(141 161 1); }
-body[data-tivano-skin][data-tivano-accent="matrix"] { --tv-accent: rgb(0 161 82); }
-body[data-tivano-skin][data-tivano-accent="nord"] { --tv-accent: rgb(94 129 172); }
-body[data-tivano-skin][data-tivano-accent="github"] { --tv-accent: rgb(9 105 218); }
-body[data-tivano-skin][data-tivano-accent="nightOwl"] { --tv-accent: rgb(72 118 214); }
-body[data-tivano-skin][data-tivano-accent="catppuccin"] { --tv-accent: rgb(136 57 239); }
-body[data-tivano-skin][data-tivano-accent="rosePine"] { --tv-accent: rgb(180 99 122); }
-body[data-tivano-skin][data-tivano-accent="monokai"] { --tv-accent: rgb(211 23 95); }
-body[data-tivano-skin][data-tivano-accent="claude"] { --tv-accent: rgb(181 101 74); }
-body[data-tivano-skin][data-tivano-accent="ayu"] { --tv-accent: rgb(201 138 18); }
-body[data-tivano-skin][data-tivano-appearance="dark"][data-tivano-accent="breeze"] { --tv-accent: rgb(123 165 143); }
-body[data-tivano-skin][data-tivano-appearance="dark"][data-tivano-accent="everforest"] { --tv-accent: rgb(167 192 128); }
-body[data-tivano-skin][data-tivano-appearance="dark"][data-tivano-accent="matrix"] { --tv-accent: rgb(0 230 118); }
-body[data-tivano-skin][data-tivano-appearance="dark"][data-tivano-accent="nord"] { --tv-accent: rgb(136 192 208); }
-body[data-tivano-skin][data-tivano-appearance="dark"][data-tivano-accent="github"] { --tv-accent: rgb(68 147 248); }
-body[data-tivano-skin][data-tivano-appearance="dark"][data-tivano-accent="nightOwl"] { --tv-accent: rgb(130 170 255); }
-body[data-tivano-skin][data-tivano-appearance="dark"][data-tivano-accent="catppuccin"] { --tv-accent: rgb(203 166 247); }
-body[data-tivano-skin][data-tivano-appearance="dark"][data-tivano-accent="rosePine"] { --tv-accent: rgb(235 111 146); }
-body[data-tivano-skin][data-tivano-appearance="dark"][data-tivano-accent="monokai"] { --tv-accent: rgb(249 38 114); }
-body[data-tivano-skin][data-tivano-appearance="dark"][data-tivano-accent="claude"] { --tv-accent: rgb(206 126 100); }
-body[data-tivano-skin][data-tivano-appearance="dark"][data-tivano-accent="ayu"] { --tv-accent: rgb(230 180 80); }
+${ACCENTS.map(({ id, light, dark }) => `
+body[data-tivano-skin][data-tivano-accent="${id}"],
+body[data-tivano-skin] .tvp-swatch[data-accent="${id}"] { --tv-accent: ${light}; }
+body[data-tivano-skin][data-tivano-appearance="dark"][data-tivano-accent="${id}"],
+body[data-tivano-skin][data-tivano-appearance="dark"] .tvp-swatch[data-accent="${id}"] { --tv-accent: ${dark}; }
+`).join('')}
 
 body[data-tivano-skin] {
   color-scheme: light;
@@ -207,6 +203,13 @@ body[data-tivano-skin] > #root {
 /* ---------- frame: one canvas behind sidebar, content and right sidebar ---------- */
 body[data-tivano-skin][data-tivano-wallpaper="on"] {
   --tv-window-canvas: color-mix(in srgb, var(--tv-canvas) calc(var(--tv-window-alpha, 1) * 65%), transparent);
+}
+
+/* Keep text legible over white wallpaper even at maximum transparency. */
+body[data-tivano-skin][data-tivano-wallpaper="on"][data-tivano-appearance="dark"] {
+  --tv-window-canvas: color-mix(in srgb, var(--tv-canvas) calc(76% + var(--tv-window-alpha, 1) * 14%), transparent);
+  --tv-ink-2: rgb(184 184 184);
+  --tv-ink-3: rgb(174 174 177);
 }
 
 body[data-tivano-skin] [class*="_frame"]:has(> [data-rightbar-col]) {
@@ -409,26 +412,17 @@ body[data-tivano-skin] [data-composer-card] button[class$="_trigger"] svg[class$
   height: 14px !important;
 }
 
-/* ---------- workspace folder icon: Tivano-style filled folder ---------- */
-body[data-tivano-skin] [data-row-key^="workspace:"] [class*="_folder"] svg {
+/* ---------- workspace folder icon: Kubai folder (official SVG, animated on expand) ---------- */
+body[data-tivano-skin] [data-row-key^="workspace:"] [class*="_folder"] > svg:not(.tv-kubai-folder) {
   display: none !important;
 }
 
-body[data-tivano-skin] [data-row-key^="workspace:"] [class*="_folder"]::before {
-  content: '';
+body[data-tivano-skin] [data-row-key^="workspace:"] [class*="_folder"] > .tv-kubai-folder {
   display: block;
   width: 16px;
   height: 16px;
-  background: linear-gradient(180deg, color-mix(in srgb, currentColor 55%, transparent), currentColor);
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M1.5 4.2c0-1 .8-1.8 1.8-1.8h2.8c.5 0 .9.2 1.2.5l1 1h4.4c1 0 1.8.8 1.8 1.8v6.5c0 1-.8 1.8-1.8 1.8H3.3c-1 0-1.8-.8-1.8-1.8V4.2Z'/%3E%3C/svg%3E") center / contain no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M1.5 4.2c0-1 .8-1.8 1.8-1.8h2.8c.5 0 .9.2 1.2.5l1 1h4.4c1 0 1.8.8 1.8 1.8v6.5c0 1-.8 1.8-1.8 1.8H3.3c-1 0-1.8-.8-1.8-1.8V4.2Z'/%3E%3C/svg%3E") center / contain no-repeat;
-  transition: transform 150ms ease-out;
-}
-
-body[data-tivano-skin] [data-row-key^="workspace:"][aria-expanded="true"] [class*="_folder"]::before {
-  transform: translateY(-1px);
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M1.5 4.2c0-1 .8-1.8 1.8-1.8h2.8c.5 0 .9.2 1.2.5l1 1h3.9c1 0 1.8.8 1.8 1.8v1.2H1.5V4.2Z'/%3E%3Cpath d='M2.1 5.4h12.3c1 0 1.7.9 1.5 1.8l-1.1 4.5c-.2.8-.9 1.3-1.7 1.3H2.8c-1 0-1.7-.9-1.5-1.8l1.1-4.5c.2-.8.9-1.3 1.7-1.3Z'/%3E%3C/svg%3E") center / contain no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M1.5 4.2c0-1 .8-1.8 1.8-1.8h2.8c.5 0 .9.2 1.2.5l1 1h3.9c1 0 1.8.8 1.8 1.8v1.2H1.5V4.2Z'/%3E%3Cpath d='M2.1 5.4h12.3c1 0 1.7.9 1.5 1.8l-1.1 4.5c-.2.8-.9 1.3-1.7 1.3H2.8c-1 0-1.7-.9-1.5-1.8l1.1-4.5c.2-.8.9-1.3 1.7-1.3Z'/%3E%3C/svg%3E") center / contain no-repeat;
+  flex: none;
+  overflow: visible;
 }
 
 /* ---------- icon buttons: circular hover and selected surfaces ---------- */
@@ -571,10 +565,10 @@ body[data-tivano-skin] [class*="_sidebarCol"] [class*="_newSessionRow"] {
   display: none !important;
 }
 
-/* ---------- global panel list: one compact icon row under the weather window ---------- */
+/* ---------- global panel list: wrap compact icons when the sidebar fills up ---------- */
 body[data-tivano-skin] [class*="_sidebarCol"] [class*="_root"]:not([class*="_collapsed"]) [class*="_panelList"] {
   flex-direction: row !important;
-  flex-wrap: nowrap !important;
+  flex-wrap: wrap !important;
   align-items: center !important;
   justify-content: center !important;
   gap: 4px !important;
@@ -869,6 +863,7 @@ body[data-tivano-skin] .tvp-swatches {
 }
 body[data-tivano-skin] .tvp-swatch {
   position: relative;
+  background: var(--tv-accent);
   width: 34px;
   height: 34px;
   padding: 0;
@@ -1110,6 +1105,151 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
 `
 
     const FILTER_MARKUP = '<svg data-tivano-skin-filter width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none" aria-hidden="true"><filter id="tv-liquid-glass" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feImage href="data:image/png;base64,__B64__" x="0" y="0" width="100%" height="100%" preserveAspectRatio="none" result="map"/><feDisplacementMap in="SourceGraphic" in2="map" scale="30" xChannelSelector="R" yChannelSelector="G"/></filter></svg>'.replace('__B64__', 'iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAABV0lEQVR4nO3dy2oCURAA0UroD8/3RhQGJWAQJniZfZa1mDrg2ksXzsNNf+z71/4NXIEbsAF34AH8AE/gF3gBO/nPfnxex9yexxwfx1y3Y87veV+A4T39aGaliGbW7yGaWRelaGbdGaKZdXuOZtYzUjSzHlSjmfW2EM2sV7Zopv8XXJ/y959eAWQFkBVAVgBZAWQFkBVAVgBZAWQFkBVAVgBZAWQFkBVAVgBZAWQFkBVAVgBZAWQFkBVAVgBZAWQFkBVAVgBZAWQFkBVAVgBZAWQFkBVAVgBZAWQFkBVAVgBZAWQFkBVAVgBZAWQFkBVAVgBZAWQFkBVAVgBZAWQFkBVAVgBZAWQFkBVAVgBZAWQFkBVAVgBZAWQFkBVAVgBZAWQFkBVA1iI3WQFk7ZKUtU1V1j5hWRu1Ze2Ulw13+wjnNmz2Ec5tuNlHOLfhah/h3IaLfQRO7Q+UkDBvWsaQTAAAAABJRU5ErkJggg==')
+
+    const FOLDER_ICON_MARKUP = `<defs><linearGradient id="loS-__K__" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:color-mix(in srgb,var(--ki-c,currentColor) 62.9%,#fff)"/><stop offset="1" style="stop-color:color-mix(in srgb,var(--ki-c,currentColor) 74.7%,#fff)"/></linearGradient><linearGradient id="upS-__K__" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:color-mix(in srgb,var(--ki-c,currentColor) 29.6%,#fff)"/><stop offset="1" style="stop-color:color-mix(in srgb,var(--ki-c,currentColor) 47.9%,#fff)"/></linearGradient><linearGradient id="lo-__K__-943" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:color-mix(in srgb,var(--ki-c,currentColor) 62.9%,#fff)"/><stop offset="0.943" style="stop-color:color-mix(in srgb,var(--ki-c,currentColor) 73.2%,#fff)"/><stop offset="0.943" style="stop-color:color-mix(in srgb,var(--ki-c,currentColor) 90.7%,#000)"/><stop offset="1" style="stop-color:color-mix(in srgb,var(--ki-c,currentColor) 60.3%,#fff)"/></linearGradient><linearGradient id="up-__K__-933" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:color-mix(in srgb,var(--ki-c,currentColor) 29.6%,#fff)"/><stop offset="0.933" style="stop-color:color-mix(in srgb,var(--ki-c,currentColor) 45.1%,#fff)"/><stop offset="0.933" style="stop-color:color-mix(in srgb,var(--ki-c,currentColor) 68.6%,#fff)"/><stop offset="1" style="stop-color:color-mix(in srgb,var(--ki-c,currentColor) 60.3%,#fff)"/></linearGradient><filter id="sh-__K__" x="-22" y="-22" width="66" height="66" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="2"/><feOffset dy="2" result="o"/><feFlood style="flood-color:color-mix(in srgb,var(--ki-c,currentColor) 67.8%,#fff)" flood-opacity="0.21"/><feComposite in2="o" operator="in"/><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter><filter id="hi-__K__" x="-22" y="-22" width="66" height="66" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="a"/><feOffset in="a" dy="0.7"/><feGaussianBlur stdDeviation="0.35"/><feComposite in2="a" operator="arithmetic" k2="-1" k3="1"/><feColorMatrix type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.5 0"/><feBlend in2="SourceGraphic" mode="overlay"/></filter><mask id="ol-__K__-0" maskUnits="userSpaceOnUse" x="-40" y="-40" width="111" height="109"><rect x="-40" y="-40" width="111" height="109" fill="#fff"/><path d="M4 4.2Q4 2 6.2 2L9.8 2Q11.2 2 12.19 2.99L13.21 4.01Q14.2 5 15.6 5L24.8 5Q27 5 27 7.2L27 20.8Q27 23 24.8 23L6.2 23Q4 23 4 20.8Z" fill="#000"/></mask><mask id="ol-__K__-1" maskUnits="userSpaceOnUse" x="-40" y="-40" width="111" height="109"><rect x="-40" y="-40" width="111" height="109" fill="#fff"/><path d="M4 7.2Q4 5 6.2 5L24.8 5Q27 5 27 7.2L27 20.8Q27 23 24.8 23L6.2 23Q4 23 4 20.8Z" fill="#000"/></mask></defs><path d="M4 4.2Q4 2 6.2 2L9.8 2Q11.2 2 12.19 2.99L13.21 4.01Q14.2 5 15.6 5L24.8 5Q27 5 27 7.2L27 20.8Q27 23 24.8 23L6.2 23Q4 23 4 20.8Z" fill="none" stroke-width="1" data-under="0" stroke="url(#lo-__K__-943)"/><g filter="url(#sh-__K__)"><path data-n="back" fill="url(#lo-__K__-943)" d="M4 4.2Q4 2 6.2 2L9.8 2Q11.2 2 12.19 2.99L13.21 4.01Q14.2 5 15.6 5L24.8 5Q27 5 27 7.2L27 20.8Q27 23 24.8 23L6.2 23Q4 23 4 20.8Z" data-over="0"/></g><path data-n="backO" d="M4 4.2Q4 2 6.2 2L9.8 2Q11.2 2 12.19 2.99L13.21 4.01Q14.2 5 15.6 5L24.8 5Q27 5 27 7.2L27 20.8Q27 23 24.8 23L6.2 23Q4 23 4 20.8Z" mask="url(#ol-__K__-0)" fill="none" stroke-width="2" style="stroke:var(--ki-e,var(--ki-c,currentColor))"/><g data-n="file" transform="translate(7 9)"><path d="M0 1Q0 0 1 0L16 0Q17 0 17 1L17 8Q17 9 16 9L1 9Q0 9 0 8Z" fill="#fff"/><path d="M5.5 2.3H11.5" stroke-width="1.6" fill="none" stroke-linecap="round" style="stroke:color-mix(in srgb,var(--ki-c,currentColor) 26.2%,#fff)"/></g><path d="M4 7.2Q4 5 6.2 5L24.8 5Q27 5 27 7.2L27 20.8Q27 23 24.8 23L6.2 23Q4 23 4 20.8Z" fill="none" stroke-width="1" data-under="1" stroke="url(#up-__K__-933)"/><g filter="url(#hi-__K__)"><path data-n="front" fill="url(#up-__K__-933)" d="M4 7.2Q4 5 6.2 5L24.8 5Q27 5 27 7.2L27 20.8Q27 23 24.8 23L6.2 23Q4 23 4 20.8Z" data-over="1"/></g><path data-n="frontO" d="M4 7.2Q4 5 6.2 5L24.8 5Q27 5 27 7.2L27 20.8Q27 23 24.8 23L6.2 23Q4 23 4 20.8Z" mask="url(#ol-__K__-1)" fill="none" stroke-width="2" style="stroke:var(--ki-e,var(--ki-c,currentColor))"/>`
+
+    const FOLDER_BACK_RADII = [2.2, 1.4, 1.4, 2.2, 2.2, 2.2]
+    const FOLDER_POSES = {
+      closed: {
+        back: [[4, 2], [11.2, 2], [14.2, 5], [27, 5], [27, 23], [4, 23]],
+        front: [[4, 5], [27, 5], [27, 23], [4, 23]],
+        fx: 7,
+        fr: 2.2,
+      },
+      open: {
+        back: [[4, 3], [11.2, 3], [14.2, 6], [27, 6], [27.6, 23], [4.6, 23]],
+        front: [[6.8, 13], [29.3, 13], [27.6, 23], [5.4, 23]],
+        fx: 7.9,
+        fr: 1.8,
+      },
+    }
+    let folderIconSeq = 0
+    let folderIconFrame = 0
+
+    function folderRound(n) { return +n.toFixed(3) }
+
+    function folderRoundedPath(points, radii) {
+      const len = points.length
+      let out = ''
+      for (let i = 0; i < len; i++) {
+        const a = points[i]
+        const prev = points[(i + len - 1) % len]
+        const next = points[(i + 1) % len]
+        const radius = Array.isArray(radii) ? radii[i] : radii
+        const prevLen = Math.hypot(prev[0] - a[0], prev[1] - a[1]) || 1e-6
+        const nextLen = Math.hypot(next[0] - a[0], next[1] - a[1]) || 1e-6
+        const u = Math.min(radius, prevLen * 0.5) / prevLen
+        const m = Math.min(radius, nextLen * 0.5) / nextLen
+        out += (i ? 'L' : 'M') + folderRound(a[0] + (prev[0] - a[0]) * u) + ' ' + folderRound(a[1] + (prev[1] - a[1]) * u) +
+          'Q' + folderRound(a[0]) + ' ' + folderRound(a[1]) + ' ' +
+          folderRound(a[0] + (next[0] - a[0]) * m) + ' ' + folderRound(a[1] + (next[1] - a[1]) * m)
+      }
+      return out + 'Z'
+    }
+
+    function folderDraw(svg, pose) {
+      const back = folderRoundedPath(pose.back, FOLDER_BACK_RADII)
+      const front = folderRoundedPath(pose.front, pose.fr)
+      const setPath = (selector, d) => {
+        const el = svg.querySelector(selector)
+        if (el) el.setAttribute('d', d)
+      }
+      setPath('[data-n="back"]', back)
+      setPath('[data-n="backO"]', back)
+      setPath('[data-under="0"]', back)
+      setPath('[data-n="front"]', front)
+      setPath('[data-n="frontO"]', front)
+      setPath('[data-under="1"]', front)
+      const file = svg.querySelector('[data-n="file"]')
+      if (file) file.setAttribute('transform', 'translate(' + folderRound(pose.fx) + ' 9)')
+    }
+
+    function folderEase(t) {
+      const x1 = 0.22, y1 = 1, x2 = 0.36, y2 = 1
+      const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx
+      const cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by
+      const sampleX = u => ((ax * u + bx) * u + cx) * u
+      const sampleY = u => ((ay * u + by) * u + cy) * u
+      const slopeX = u => (3 * ax * u + 2 * bx) * u + cx
+      let u = t
+      for (let i = 0; i < 8; i++) {
+        const err = sampleX(u) - t
+        if (Math.abs(err) < 1e-5) break
+        const d = slopeX(u)
+        if (Math.abs(d) < 1e-6) break
+        u -= err / d
+      }
+      return sampleY(u)
+    }
+
+    function folderMix(a, b, t) {
+      return {
+        back: a.back.map((p, i) => [p[0] + (b.back[i][0] - p[0]) * t, p[1] + (b.back[i][1] - p[1]) * t]),
+        front: a.front.map((p, i) => [p[0] + (b.front[i][0] - p[0]) * t, p[1] + (b.front[i][1] - p[1]) * t]),
+        fx: a.fx + (b.fx - a.fx) * t,
+        fr: a.fr + (b.fr - a.fr) * t,
+      }
+    }
+
+    function folderAnimate(svg, open, instant) {
+      const target = open ? FOLDER_POSES.open : FOLDER_POSES.closed
+      if (svg.__tvFolderRaf) {
+        window.cancelAnimationFrame(svg.__tvFolderRaf)
+        svg.__tvFolderRaf = 0
+      }
+      const from = svg.__tvFolderPose || (open ? FOLDER_POSES.closed : FOLDER_POSES.open)
+      if (instant || motionReduced()) {
+        folderDraw(svg, target)
+        svg.__tvFolderPose = target
+        return
+      }
+      const start = performance.now()
+      const tick = now => {
+        const t = Math.min(1, (now - start) / 460)
+        const pose = folderMix(from, target, folderEase(t))
+        folderDraw(svg, pose)
+        svg.__tvFolderPose = pose
+        if (t < 1) {
+          svg.__tvFolderRaf = window.requestAnimationFrame(tick)
+        } else {
+          svg.__tvFolderPose = target
+          svg.__tvFolderRaf = 0
+        }
+      }
+      svg.__tvFolderRaf = window.requestAnimationFrame(tick)
+    }
+
+    function createFolderIcon() {
+      const id = 'tiv' + (++folderIconSeq).toString(36)
+      const holder = document.createElement('template')
+      holder.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -3 31 31" width="16" height="16" fill="none" overflow="visible" aria-hidden="true" class="kubai-icon kubai-icon-folder tv-kubai-folder">' +
+        FOLDER_ICON_MARKUP.replace(/__K__/g, id) + '</svg>'
+      return holder.content.firstElementChild
+    }
+
+    function syncFolderIcons() {
+      if (!document.body || !document.body.hasAttribute(ATTR)) return
+      const rows = document.querySelectorAll('[data-row-key^="workspace:"]')
+      for (const row of rows) {
+        const folder = row.querySelector('[class*="_folder"]')
+        if (!folder) continue
+        let icon = folder.querySelector(':scope > .tv-kubai-folder')
+        const expanded = row.getAttribute('aria-expanded') === 'true'
+        if (!icon) {
+          icon = createFolderIcon()
+          folder.appendChild(icon)
+          const pose = expanded ? FOLDER_POSES.open : FOLDER_POSES.closed
+          folderDraw(icon, pose)
+          icon.__tvFolderPose = pose
+          icon.__tvFolderOpen = expanded
+          continue
+        }
+        if (icon.__tvFolderOpen !== expanded) {
+          icon.__tvFolderOpen = expanded
+          folderAnimate(icon, expanded)
+        }
+      }
+    }
 
     function resolveAppearance() {
       if (settings.appearance === 'light' || settings.appearance === 'dark') return settings.appearance
@@ -1357,12 +1497,30 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
       root.style.removeProperty('--tv-stats-width')
     }
 
+    const panelTitles = new Map()
+
+    function restorePanelTitle(btn, { original, applied }) {
+      if (btn.getAttribute('title') === applied) {
+        if (original === null) btn.removeAttribute('title')
+        else btn.setAttribute('title', original)
+      }
+      panelTitles.delete(btn)
+    }
+
     function syncPanelTabs() {
       const list = document.querySelector('[class*="_sidebarCol"] [class*="_panelList"]')
+      for (const [btn, saved] of panelTitles) {
+        if (!list?.contains(btn) || !btn.getAttribute('aria-label')) restorePanelTitle(btn, saved)
+      }
       if (!list) return
       for (const btn of list.querySelectorAll('button[class*="_panelRow"], button[class*="_panelUnpin"]')) {
         const label = btn.getAttribute('aria-label')
-        if (label && btn.getAttribute('title') !== label) btn.setAttribute('title', label)
+        const title = btn.getAttribute('title')
+        if (!label || title === label) continue
+        const saved = panelTitles.get(btn)
+        const original = saved && title === saved.applied ? saved.original : title
+        panelTitles.set(btn, { original, applied: label })
+        btn.setAttribute('title', label)
       }
     }
 
@@ -1380,7 +1538,7 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
       }
     }
 
-    function showPanelMenu(entry, x, y) {
+    function showPanelMenu(entry, x, y, returnFocus) {
       const unpin = entry.querySelector('button[class*="_panelUnpin"]')
       if (!unpin) return
       hidePanelMenu()
@@ -1408,18 +1566,21 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
       const onKey = event => {
         if (event.key === 'Escape') hidePanelMenu()
       }
-      const onDismiss = () => hidePanelMenu()
+      const onDismiss = () => {
+        hidePanelMenu()
+        if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true })
+      }
       document.addEventListener('pointerdown', onDown, true)
       document.addEventListener('keydown', onKey, true)
       window.addEventListener('blur', onDismiss)
       window.addEventListener('scroll', onDismiss, true)
-      window.addEventListener('resize', onDismiss)
+      window.addEventListener('resize', () => { hidePanelMenu() })
       panelMenuCleanup = () => {
         document.removeEventListener('pointerdown', onDown, true)
         document.removeEventListener('keydown', onKey, true)
         window.removeEventListener('blur', onDismiss)
         window.removeEventListener('scroll', onDismiss, true)
-        window.removeEventListener('resize', onDismiss)
+      window.removeEventListener('resize', hidePanelMenu)
       }
     }
 
@@ -1428,7 +1589,10 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
       listeners: null, pageAnimation: null, beforePage: null, navTimer: 0, navPending: 0, observer: null, reduced: null,
     }
 
-    function motionOn() { return settings.motion !== 'off' }
+    function syncMotion() {
+      if (settings.motion === 'on') installMotion()
+      else uninstallMotion()
+    }
 
     function motionReduced() {
       try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches } catch { return false }
@@ -1437,27 +1601,16 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
     function pageSnapshot() {
       const panel = document.querySelector('[class*="_mainPanel"]')
       if (!(panel instanceof HTMLElement)) return null
-      const visible = el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 }
-      const detail = [...panel.querySelectorAll('[data-plugin-detail]')].find(visible)
-      if (detail) {
-        const tab = detail.querySelector('[role="tab"][aria-selected="true"]')
-        const head = detail.querySelector('[data-plugin-header-part="title"], h1, h2')
-        return { panel, signature: 'detail:' + (detail.getAttribute('data-plugin-detail') || '') + ':' + (tab?.textContent || '').trim() + ':' + (head?.textContent || '').trim().slice(0, 60) }
-      }
-      const plugin = [...panel.querySelectorAll('[data-plugin-panel]')].find(visible)
-      if (plugin) {
-        const title = plugin.querySelector('[data-plugin-header-part="title"], h1')
-        return { panel, signature: 'plugin:' + (title?.textContent || '').trim() + ':' + (plugin.querySelector('[role="tab"][aria-selected="true"]')?.textContent || '').trim() }
-      }
-      const conv = [...panel.querySelectorAll('[data-conversation-content]')].find(visible)
+      // Titles, filter tabs and result rows can change without navigation.
+      const detail = panel.querySelector('[data-plugin-detail]:not([hidden])')
+      if (detail) return { panel, signature: 'detail:' + detail.getAttribute('data-plugin-detail') }
+      const conv = panel.querySelector('[data-conversation-content]:not([data-conversation-variant="embedded"])')
       if (conv) {
-        const host = conv.hasAttribute('data-conversation-session') ? conv : conv.closest('[data-conversation-session]')
-        const root = conv.closest('[data-phase]')
-        const title = (root || panel).querySelector('[class*="_titleRow"]')
-        return { panel, signature: 'conversation:' + (host?.getAttribute('data-conversation-session') || '') + ':' + (title?.textContent || '').trim().slice(0, 60) }
+        const host = conv.closest('[data-conversation-session]')
+        return { panel, signature: 'conversation:' + (host?.getAttribute('data-conversation-session') || '') }
       }
-      const heads = [...panel.querySelectorAll('h1, h2, h3')].filter(h => h.getBoundingClientRect().height > 0).slice(0, 3).map(h => (h.textContent || '').trim().slice(0, 60)).join('|')
-      return { panel, signature: 'other:' + heads + ':' + (panel.textContent || '').trim().slice(0, 60) }
+      const current = document.querySelector('[class*="_sidebarCol"] [class*="_panelRow"][aria-current="page"]')
+      return { panel, signature: 'panel:' + (panel.getAttribute('data-global-panel') || '') + ':' + (current?.getAttribute('aria-label') || '') }
     }
 
     function disarmPageEnter() {
@@ -1468,7 +1621,7 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
     }
 
     function armPageEnter() {
-      if (!motionOn() || motionReduced()) return
+      if (motionReduced()) return
       const snap = pageSnapshot()
       disarmPageEnter()
       if (!snap) return
@@ -1476,7 +1629,7 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
       if (mpState.observer) {
         mpState.observer.observe(document.body, {
           childList: true, subtree: true, attributes: true,
-          attributeFilter: ['hidden', 'style', 'class', 'aria-hidden', 'aria-selected', 'data-phase', 'data-plugin-detail', 'data-conversation-session', 'data-global-panel'],
+          attributeFilter: ['hidden', 'aria-current', 'data-plugin-detail', 'data-conversation-session', 'data-global-panel'],
         })
       }
       mpState.navTimer = window.setTimeout(disarmPageEnter, 700)
@@ -1583,6 +1736,7 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
     }
 
     function applyBody() {
+      if (!skinMounted) return
       const body = document.body
       if (!body) return
       const setAttr = (name, value) => {
@@ -1593,7 +1747,7 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
       setAttr('data-tivano-accent', settings.accent || 'system')
       setAttr('data-tivano-nav', settings.nav === false ? 'off' : 'on')
       setAttr('data-tivano-width', settings.width === 'full' ? 'full' : 'default')
-      setAttr('data-tivano-motion', settings.motion === 'off' ? 'off' : 'on')
+      setAttr('data-tivano-motion', settings.motion)
       const transparency = Math.max(0, Math.min(100, Number(settings.transparency) || 0))
       const alpha = String(1 - transparency / 100)
       if (body.style.getPropertyValue('--tv-window-alpha') !== alpha) body.style.setProperty('--tv-window-alpha', alpha)
@@ -1639,48 +1793,131 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
             ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
             const data = canvas.toDataURL('image/jpeg', 0.82)
             if (data === 'data:,') throw new Error('empty wallpaper')
+            img.onload = null
+            img.onerror = null
             resolve(data)
           } catch (error) {
             reject(error)
           }
         }
-        img.onerror = () => reject(new Error('image load failed'))
+        img.onerror = () => {
+          img.onload = null
+          img.onerror = null
+          reject(new Error('image load failed'))
+        }
         img.src = dataUrl
       }))
+    }
+
+    function writeSettings(candidate) {
+      localStorage.setItem(STORE_KEY, JSON.stringify(candidate))
+    }
+
+    function saveWallpaper(value, saveSettings = true) {
+      let previous = localStorage.getItem(WALLPAPER_KEY)
+      let legacy = settings.legacyWallpaper
+      let current = { ...settings }
+      try {
+        if (value) localStorage.setItem(WALLPAPER_KEY, value)
+        else localStorage.removeItem(WALLPAPER_KEY)
+        if (legacy !== undefined && saveSettings) {
+          const { legacyWallpaper: _, ...rest } = current
+          // Remove the embedded copy first: older wallpapers can fill the quota by themselves.
+          writeSettings({ ...rest, wallpaper: legacy })
+          writeSettings({ ...rest, wallpaper: value || '' })
+          delete current.legacyWallpaper
+        }
+      } catch (err) {
+        try {
+          if (legacy !== undefined && saveSettings && (value || legacy)) writeSettings(current)
+          if (previous === null) localStorage.removeItem(WALLPAPER_KEY)
+          else localStorage.setItem(WALLPAPER_KEY, previous)
+        } catch {}
+        throw err
+      }
+      settings = { ...current, wallpaper: value || '' }
     }
 
     function TivanoSettingsPage() {
       const [state, setState] = React.useState(() => ({ ...settings }))
       const [error, setError] = React.useState('')
       const fileRef = React.useRef(null)
-      const patch = next => {
-        const candidate = { ...settings, ...next }
+      const errorRef = React.useRef('')
+      const selectionRef = React.useRef(0)
+      React.useEffect(() => () => {
+        // Invalidate selections even if the settings page closes without unloading the skin.
+        selectionRef.current++
+        wallpaperAttempt++
+      }, [])
+      const showError = message => {
+        errorRef.current = message
+        setError(message)
+      }
+      const errorMessage = err => err?.name === 'QuotaExceededError'
+          ? '存储空间不足，未保存。请换一张较小的图片或清理空间后重试。'
+          : err?.name === 'InvalidStateError'
+            ? '无法读取这张图片，请换一张图片。'
+            : '无法保存设置，已保留原设置。请检查本地存储权限。'
+      const saveError = err => showError(errorMessage(err))
+
+      const patch = (next, { preview = false } = {}) => {
+        const candidate = Object.assign({}, settings, next)
+        const changesWallpaper = 'wallpaper' in next
         try {
-          localStorage.setItem(STORE_KEY, JSON.stringify(candidate))
+          if (!preview) {
+            const { legacyWallpaper, ...rest } = settings
+            if (!changesWallpaper) writeSettings(rest)
+          }
+          if (changesWallpaper) saveWallpaper(candidate.wallpaper, !preview)
+          if (changesWallpaper && !preview) {
+            const { legacyWallpaper, ...rest } = settings
+            writeSettings({ ...rest, wallpaper: candidate.wallpaper })
+          }
         } catch (err) {
-          setError(err?.name === 'QuotaExceededError'
-            ? '存储空间不足，未保存。请换一张较小的图片或清理空间后重试。'
-            : '无法保存设置，已保留原设置。请检查本地存储权限。')
+          // Preserve the previously displayed preview if either store refuses the change.
+          saveError(err)
           return
         }
-        setError('')
+        if (errorRef.current) showError('')
         settings = candidate
+        if ('motion' in next) syncMotion()
+        if ('weather' in next) ensureWeather()
         setState(settings)
-        if ('appearance' in next || 'accent' in next || 'transparency' in next || 'nav' in next || 'width' in next || 'wallpaper' in next || 'motion' in next) applyAll()
+        if ('appearance' in next || 'accent' in next || 'transparency' in next || 'nav' in next || 'width' in next || 'wallpaper' in next || 'motion' in next || preview) applyAll()
+      }
+      const pickWallpaper = async file => {
+        const selection = ++selectionRef.current
+        const valid = () => skinMounted && selection === selectionRef.current
+        const attempt = ++wallpaperAttempt
+        let data
+        try {
+          data = await compressWallpaper(file)
+        } catch {
+          if (!valid()) return
+          showError('无法读取这张图片，已保留原壁纸。请换一张图片。')
+          return
+        }
+        if (!valid()) return
+        try {
+          saveWallpaper(data)
+        } catch (err) {
+          if (!valid()) return
+          saveError(err)
+          return
+        }
+        if (!valid()) return
+        settings = { ...settings, wallpaper: data }
+        showError('')
+        setState(settings)
+        applyAll()
       }
       const onPickFile = async event => {
         const input = event.target
         const file = input.files && input.files[0]
         input.value = ''
         if (!file) return
-        let data
-        try {
-          data = await compressWallpaper(file)
-        } catch {
-          setError('无法读取这张图片，已保留原壁纸。请换一张图片。')
-          return
-        }
-        patch({ wallpaper: data })
+        wallpaperAttempt++
+        await pickWallpaper(file)
       }
       const transparency = Math.max(0, Math.min(100, Number(state.transparency) || 0))
       const check = h('svg', { viewBox: '0 0 20 20', fill: 'none', 'aria-hidden': 'true' },
@@ -1705,7 +1942,15 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
                 type: 'range', min: 0, max: 100, step: 1, value: transparency,
                 className: 'tvp-range', 'aria-label': '透明度',
                 style: { '--tvp-pct': transparency + '%' },
-                onChange: event => patch({ transparency: Number(event.target.value) }),
+                onInput: event => patch({ transparency: Number(event.target.value) }, { preview: true }),
+                onPointerUp: event => {
+                  const value = Number(event.currentTarget.value)
+                  if (value !== settings.transparency) patch({ transparency: value })
+                },
+                onKeyUp: event => {
+                  const value = Number(event.currentTarget.value)
+                  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key) && value !== settings.transparency) patch({ transparency: value })
+                },
               }),
               h('span', { className: 'tvp-value' }, transparency + '%')))),
         h('section', { className: 'tvp-card' },
@@ -1735,7 +1980,7 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
                 'aria-checked': state.accent === accent.id ? 'true' : 'false',
                 'aria-label': accent.name, title: accent.name,
                 className: 'tvp-swatch',
-                style: { background: (document.body && document.body.getAttribute('data-tivano-appearance') === 'dark') ? accent.dark : accent.light },
+                'data-accent': accent.id,
                 onClick: () => patch({ accent: accent.id }),
               }, check))))),
         h('section', { className: 'tvp-card' },
@@ -1753,7 +1998,7 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
                   onClick: () => fileRef.current && fileRef.current.click(),
                 }, state.wallpaper ? '更换图片' : '选择图片'),
                 state.wallpaper
-                  ? h('button', { type: 'button', className: 'tvp-btn tvp-btn-quiet', onClick: () => patch({ wallpaper: '' }) }, '移除壁纸')
+                  ? h('button', { type: 'button', className: 'tvp-btn tvp-btn-quiet', onClick: () => { selectionRef.current++; patch({ wallpaper: '' }) } }, '移除壁纸')
                   : null,
                 h('input', {
                   ref: fileRef, type: 'file', accept: 'image/*',
@@ -1765,7 +2010,7 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
             h('div', { className: 'tvp-label' },
               h('span', { className: 'tvp-name' }, '界面动效'),
               h('span', { className: 'tvp-desc' }, '切换页面时内容淡入')),
-            seg('界面动效', [['on', '开启'], ['off', '关闭']], state.motion === 'off' ? 'off' : 'on', id => patch({ motion: id === 'on' })))),
+            seg('界面动效', [['on', '开启'], ['off', '关闭']], state.motion, id => patch({ motion: id })))),
         h('section', { className: 'tvp-card' },
           h('h3', { className: 'tvp-section-title' }, '天气窗'),
           h('div', { className: 'tvp-row' },
@@ -1777,6 +2022,7 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
 
     function mount() {
       if (typeof document === 'undefined' || document.head === null) return () => {}
+      skinMounted = true
       const style = document.createElement('style')
       style.setAttribute('data-tivano-skin-style', '')
       style.textContent = CSS
@@ -1790,7 +2036,7 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
       const onMq = () => { if (settings.appearance === 'system') { weatherPosterMode = ''; applyAll() } }
       try { mq?.addEventListener('change', onMq) } catch {}
       applyBody()
-      installMotion()
+      syncMotion()
       const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
       motion.addEventListener('change', updateWeather)
       const onVisibility = () => {
@@ -1817,11 +2063,38 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
       }
       syncPanelTabs()
       watchComposer()
+      const scheduleFolderIcons = () => {
+        if (folderIconFrame) return
+        folderIconFrame = window.requestAnimationFrame(() => { folderIconFrame = 0; syncFolderIcons() })
+      }
+      syncFolderIcons()
+      const folderObserver = new MutationObserver(records => {
+        for (const record of records) {
+          if (record.type === 'attributes') {
+            if (record.attributeName === 'aria-expanded' && record.target.matches?.('[data-row-key^="workspace:"]')) {
+              scheduleFolderIcons()
+              return
+            }
+            continue
+          }
+          if (record.target.nodeType === 1 && record.target.closest?.('[data-row-key^="workspace:"]')) {
+            scheduleFolderIcons()
+            return
+          }
+          for (const node of record.addedNodes) {
+            if (node.nodeType === 1 && (node.matches?.('[data-row-key^="workspace:"]') || node.querySelector?.('[data-row-key^="workspace:"]'))) {
+              scheduleFolderIcons()
+              return
+            }
+          }
+        }
+      })
+      folderObserver.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-expanded'] })
       const onPanelContextMenu = event => {
         const entry = event.target.closest?.('[class*="_sidebarCol"] [class*="_panelList"] > [class*="_panelEntry"]')
         if (!entry || !entry.querySelector('button[class*="_panelUnpin"]')) return
         event.preventDefault()
-        showPanelMenu(entry, event.clientX, event.clientY)
+        showPanelMenu(entry, event.clientX, event.clientY, event.target.closest('button'))
       }
       document.addEventListener('contextmenu', onPanelContextMenu)
       const sidebar = '[class*="_sidebarCol"], [class*="_logoRow"], [class*="_newSessionRow"], [class*="_scrollRegion"], [data-conversation-content]'
@@ -1864,7 +2137,15 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
       })
       layout.observe(document.body, { subtree: true, childList: true, attributeFilter: ['data-conversation-session', 'aria-label'] })
       return () => {
+        skinMounted = false
+        ++wallpaperAttempt
         layout.disconnect()
+        folderObserver.disconnect()
+        if (folderIconFrame) { window.cancelAnimationFrame(folderIconFrame); folderIconFrame = 0 }
+        document.querySelectorAll('.tv-kubai-folder').forEach(el => {
+          if (el.__tvFolderRaf) window.cancelAnimationFrame(el.__tvFolderRaf)
+          el.remove()
+        })
         document.removeEventListener('contextmenu', onPanelContextMenu)
         hidePanelMenu()
         if (layoutFrame) window.cancelAnimationFrame(layoutFrame)
@@ -1896,13 +2177,12 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
           body.removeAttribute('data-tivano-accent')
           body.removeAttribute('data-tivano-nav')
           body.removeAttribute('data-tivano-width')
+          body.removeAttribute('data-tivano-motion')
           body.removeAttribute('data-tivano-wallpaper')
           body.style.removeProperty('--tv-window-alpha')
           body.style.removeProperty('--tv-wallpaper')
         }
-        for (const btn of document.querySelectorAll('[class*="_sidebarCol"] [class*="_panelList"] button[class*="_panelRow"], [class*="_sidebarCol"] [class*="_panelList"] button[class*="_panelUnpin"]')) {
-          if (btn.getAttribute('title') && btn.getAttribute('title') === btn.getAttribute('aria-label')) btn.removeAttribute('title')
-        }
+        for (const [btn, saved] of panelTitles) restorePanelTitle(btn, saved)
         holder.remove()
         style.remove()
       }
