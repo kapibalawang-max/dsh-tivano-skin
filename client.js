@@ -570,7 +570,7 @@ body[data-tivano-skin] [class*="_sidebarCol"] [class*="_root"]:not([class*="_col
   flex-direction: row !important;
   flex-wrap: wrap !important;
   align-items: center !important;
-  justify-content: center !important;
+  justify-content: flex-start !important;
   gap: 4px !important;
   margin: 0 0 8px !important;
   padding: 0 0 8px !important;
