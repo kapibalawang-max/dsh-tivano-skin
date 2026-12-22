@@ -942,94 +942,7 @@ body[data-tivano-skin] .tvp .tvp-range:focus-visible {
 }
 
 
-/* ---------- motion: springs, magnetic pull, page enter and details ---------- */
-@media (prefers-reduced-motion: no-preference) {
-  .tv-motion-tab-ink {
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    height: 2px;
-    border-radius: 999px;
-    pointer-events: none;
-    background: var(--tv-accent);
-    box-shadow: 0 0 10px color-mix(in srgb, var(--tv-accent) 55%, transparent);
-    transform-origin: left center;
-    will-change: transform;
-  }
-  body[data-tivano-skin][data-tivano-motion="on"] .tv-motion-tab-ink { display: block; }
-  body[data-tivano-skin][data-tivano-motion="off"] .tv-motion-tab-ink { display: none !important; }
-  body[data-tivano-skin][data-tivano-motion="on"] [data-conversation-tabs] [role="tab"]::after {
-    opacity: 0 !important;
-    transform: none !important;
-    transition: none !important;
-  }
-  body[data-tivano-skin][data-tivano-motion="on"] button[class*="_newSession"],
-  body[data-tivano-skin][data-tivano-motion="on"] [data-composer-card] button[class*="_primary"] {
-    transform: translate3d(var(--tv-mag-x, 0px), var(--tv-mag-y, 0px), 0) !important;
-  }
-  body[data-tivano-skin][data-tivano-motion="on"] pre {
-    transition: transform 240ms ease-out, box-shadow 240ms ease-out;
-  }
-  body[data-tivano-skin][data-tivano-motion="on"] pre:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 10px 26px -18px color-mix(in srgb, var(--tv-accent) 45%, transparent);
-  }
-  @keyframes tv-copy-flash {
-    0% { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tv-accent) 85%, #fff), 0 0 22px -4px color-mix(in srgb, var(--tv-accent) 70%, transparent); }
-    100% { box-shadow: inset 0 0 0 1px transparent, 0 0 0 0 transparent; }
-  }
-  body[data-tivano-skin][data-tivano-motion="on"] .tv-copy-flash {
-    animation: tv-copy-flash 460ms cubic-bezier(0.16, 1, 0.3, 1);
-  }
-  body[data-tivano-skin][data-tivano-motion="on"] details {
-    interpolate-size: allow-keywords;
-  }
-  body[data-tivano-skin][data-tivano-motion="on"] details::details-content {
-    block-size: 0;
-    opacity: 0;
-    overflow: clip;
-    transition: block-size 460ms cubic-bezier(0.22, 1.28, 0.36, 1), opacity 300ms ease, content-visibility 460ms allow-discrete;
-  }
-  body[data-tivano-skin][data-tivano-motion="on"] details[open]::details-content {
-    block-size: auto;
-    opacity: 1;
-  }
-  body[data-tivano-skin][data-tivano-motion="on"] details > summary {
-    cursor: pointer;
-  }
-  body[data-tivano-skin][data-tivano-motion="on"] details > summary svg {
-    transition: rotate 460ms cubic-bezier(0.34, 1.56, 0.64, 1), scale 460ms cubic-bezier(0.34, 1.56, 0.64, 1), color 180ms ease;
-  }
-  @media (hover: hover) and (pointer: fine) {
-    body[data-tivano-skin][data-tivano-motion="on"] details > summary:hover {
-      color: var(--tv-accent);
-    }
-    body[data-tivano-skin][data-tivano-motion="on"] details > summary:hover svg {
-      scale: 1.12;
-    }
-  }
-  @keyframes tv-dialog-in {
-    from { opacity: 0; translate: 0 8px; scale: 0.965; }
-    to { opacity: 1; translate: 0 0; scale: 1; }
-  }
-  body[data-tivano-skin][data-tivano-motion="on"] [role="dialog"],
-  body[data-tivano-skin][data-tivano-motion="on"] [aria-modal="true"],
-  body[data-tivano-skin][data-tivano-motion="on"] dialog[open] {
-    animation: tv-dialog-in 320ms cubic-bezier(0.22, 1.28, 0.36, 1) backwards;
-  }
-  body[data-tivano-skin][data-tivano-motion="on"] :where(button[class*="_iconButton"], [role="tab"], [class*="_addTab"], [class*="_tabClose"]):not(:disabled):active {
-    scale: 0.96;
-  }
-  body[data-tivano-skin][data-tivano-motion="on"] [role="switch"]:not(:disabled):active,
-  body[data-tivano-skin][data-tivano-motion="on"] input[type="checkbox"]:not(:disabled):active {
-    scale: 0.94;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  body[data-tivano-skin] .tv-motion-tab-ink { display: none !important; }
-  body[data-tivano-skin] [data-conversation-tabs] [role="tab"]::after { opacity: 1 !important; }
-}
-
+/* ---------- motion: page transition ---------- */
 @media (prefers-reduced-motion: reduce) {
   body[data-tivano-skin] .tvp-swatch,
   body[data-tivano-skin] .tvp-seg button,
@@ -1352,124 +1265,15 @@ body[data-tivano-skin] .tvp .tvp-range:focus-visible {
       }
     }
 
-    /* ---------- motion: shared-element springs, magnetic pull, copy flash, page enter ---------- */
+    /* ---------- motion: page transition ---------- */
     const mpState = {
-      listeners: null, raf: 0, pageAnimation: null, beforePage: null, navTimer: 0, navPending: 0, observer: null,
-      bars: new Set(), magSeen: new WeakSet(), tabDone: new WeakSet(),
+      listeners: null, pageAnimation: null, beforePage: null, navTimer: 0, navPending: 0, observer: null, reduced: null,
     }
 
     function motionOn() { return settings.motion !== 'off' }
 
     function motionReduced() {
       try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches } catch { return false }
-    }
-
-    function relativeRect(host, item) {
-      const hr = host.getBoundingClientRect()
-      const ir = item.getBoundingClientRect()
-      return { left: ir.left - hr.left + (host.scrollLeft || 0), top: ir.top - hr.top + (host.scrollTop || 0), width: ir.width, height: ir.height }
-    }
-
-    function morphBar(bar, from, to, axis) {
-      if (axis === 'x') {
-        bar.style.left = to.left + 'px'
-        bar.style.width = to.width + 'px'
-      } else {
-        bar.style.top = to.top + 'px'
-        bar.style.height = to.height + 'px'
-      }
-      if (motionReduced() || !from || typeof bar.animate !== 'function') return
-      if (axis === 'x') {
-        const dx = from.left - to.left
-        const sx = to.width > 0 ? Math.max(0.2, from.width / to.width) : 1
-        if (Math.abs(dx) < 0.5 && Math.abs(sx - 1) < 0.02) return
-        bar.animate([
-          { transform: 'translate3d(' + dx.toFixed(2) + 'px, 0, 0) scaleX(' + sx.toFixed(3) + ')' },
-          { transform: 'translate3d(' + (dx * 0.14).toFixed(2) + 'px, 0, 0) scaleX(' + (1 + Math.min(0.14, Math.abs(dx) / 900)).toFixed(3) + ')', offset: 0.58 },
-          { transform: 'translate3d(0, 0, 0) scaleX(1)' },
-        ], { duration: 340, easing: 'cubic-bezier(0.22, 1.28, 0.36, 1)' })
-      } else {
-        const dy = from.top - to.top
-        const sy = to.height > 0 ? Math.max(0.2, from.height / to.height) : 1
-        if (Math.abs(dy) < 0.5 && Math.abs(sy - 1) < 0.02) return
-        bar.animate([
-          { transform: 'translate3d(0, ' + dy.toFixed(2) + 'px, 0) scaleY(' + sy.toFixed(3) + ')' },
-          { transform: 'translate3d(0, ' + (dy * 0.14).toFixed(2) + 'px, 0) scaleY(' + (1 + Math.min(0.18, Math.abs(dy) / 600)).toFixed(3) + ')', offset: 0.58 },
-          { transform: 'translate3d(0, 0, 0) scaleY(1)' },
-        ], { duration: 340, easing: 'cubic-bezier(0.22, 1.28, 0.36, 1)' })
-      }
-    }
-
-    function ensureRelative(host, doneSet) {
-      if (getComputedStyle(host).position === 'static') {
-        host.style.position = 'relative'
-        doneSet.add(host)
-      }
-    }
-
-    function syncTabInk(tablist) {
-      if (!tablist || !tablist.isConnected) return
-      let bar = tablist.querySelector('.tv-motion-tab-ink')
-      const active = motionOn() && !motionReduced()
-      const selected = tablist.querySelector('[role="tab"][aria-selected="true"]')
-      if (!active || !(selected instanceof HTMLElement)) {
-        if (bar) { bar.remove(); mpState.bars.delete(bar) }
-        tablist._tvInk = null
-        return
-      }
-      ensureRelative(tablist, mpState.tabDone)
-      if (!bar) {
-        bar = document.createElement('span')
-        bar.className = 'tv-motion-tab-ink'
-        bar.setAttribute('aria-hidden', 'true')
-        tablist.appendChild(bar)
-        mpState.bars.add(bar)
-      }
-      const r = relativeRect(tablist, selected)
-      const to = { left: r.left, width: r.width }
-      morphBar(bar, tablist._tvInk || null, to, 'x')
-      tablist._tvInk = to
-    }
-
-    function syncSidebarPill() {}
-
-    const MAG_SELECTOR = '[data-composer-card] button[class*="_primary"], button[class*="_newSession"]'
-
-    function magneticFor(mag) {
-      if (!mag._tvPx && mag._tvPx !== 0) return
-      const r = mag.getBoundingClientRect()
-      if (r.width <= 0 || r.height <= 0) return
-      const max = mag.matches('[data-composer-card] button[class*="_primary"]') ? 3 : 2.5
-      const w = r.width
-      const h = r.height
-      const nx = Math.max(-1, Math.min(1, (mag._tvPx - (r.left + w / 2)) / (w / 2 + 8)))
-      const ny = Math.max(-1, Math.min(1, (mag._tvPy - (r.top + h / 2)) / (h / 2 + 6)))
-      mag.style.setProperty('--tv-mag-x', (nx * max).toFixed(2) + 'px')
-      mag.style.setProperty('--tv-mag-y', (ny * max).toFixed(2) + 'px')
-    }
-
-    function resetMagnetics() {
-      for (const mag of document.querySelectorAll(MAG_SELECTOR)) {
-        mag.style.removeProperty('--tv-mag-x')
-        mag.style.removeProperty('--tv-mag-y')
-        mag._tvPx = undefined
-        mag._tvPy = undefined
-      }
-    }
-
-    function copyFlashFor(event) {
-      const t = event.target instanceof Element ? event.target : null
-      if (!t) return
-      const btn = t.closest('button')
-      if (!btn) return
-      const meta = (btn.getAttribute('aria-label') || '') + ' ' + (btn.getAttribute('title') || '') + ' ' + (btn.className || '')
-      const label = (btn.textContent || '').trim()
-      if (!/copy|复制/i.test(meta) && !/^(copy|copied|复制|已复制)$/i.test(label)) return
-      const surface = btn.closest('pre') || btn
-      surface.classList.remove('tv-copy-flash')
-      void surface.offsetWidth
-      surface.classList.add('tv-copy-flash')
-      window.setTimeout(() => surface.classList.remove('tv-copy-flash'), 520)
     }
 
     function pageSnapshot() {
@@ -1538,78 +1342,23 @@ body[data-tivano-skin] .tvp .tvp-range:focus-visible {
       anim.finished.catch(() => {}).then(() => { if (mpState.pageAnimation === anim) mpState.pageAnimation = null })
     }
 
-    function watchNavigation(event) {
-      if (!motionOn() || motionReduced()) return
-      const t = event.target instanceof Element ? event.target : null
-      if (!t) return
-      if (event.type === 'click' && t.closest('[data-conversation-tabs] [role="tab"]')) {
-        const tablist = t.closest('[data-conversation-tabs]')
-        window.requestAnimationFrame(() => syncTabInk(tablist))
-      }
-    }
-
-    function refreshMotionIndicators() {
-      for (const tablist of document.querySelectorAll('[data-conversation-tabs]')) syncTabInk(tablist)
-    }
-
-    function settleMotion() {
-      for (const bar of mpState.bars) {
-        try { bar.getAnimations()?.forEach(a => a.cancel()) } catch {}
-      }
-      resetMagnetics()
-    }
-
-    function paintMotion() {
-      mpState.raf = 0
-      if (!motionOn() || motionReduced()) { resetMagnetics(); return }
-      for (const mag of document.querySelectorAll(MAG_SELECTOR)) magneticFor(mag)
-    }
-
     function installMotion() {
+      if (mpState.listeners) return
       mpState.observer = new MutationObserver(() => {
         if (!mpState.beforePage || mpState.navPending) return
         mpState.navPending = window.requestAnimationFrame(checkPageEnter)
       })
-      const L = mpState.listeners
-      if (!L) {
-        mpState.listeners = {
-          move: e => {
-            if (!motionOn() || motionReduced()) return
-            const t = e.target instanceof Element ? e.target : null
-            const mag = t ? t.closest(MAG_SELECTOR) : null
-            if (!mag) { resetMagnetics(); return }
-            mag._tvPx = e.clientX
-            mag._tvPy = e.clientY
-            magneticFor(mag)
-            if (!mpState.raf) mpState.raf = window.requestAnimationFrame(paintMotion)
-          },
-          out: e => {
-            if (e.target === document.documentElement || e.target === document.body) resetMagnetics()
-            else if (e.target instanceof Element && e.target.closest(MAG_SELECTOR)) resetMagnetics()
-          },
-          scroll: () => resetMagnetics(),
-          click: e => {
-            if (!motionOn()) return
-            watchNavigation(e)
-            copyFlashFor(e)
-            armPageEnter()
-          },
-          keydown: e => {
-            if (['Enter', ' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Escape'].includes(e.key)) armPageEnter()
-            watchNavigation(e)
-          },
-          reduced: () => { if (motionReduced()) settleMotion() },
-        }
-        window.addEventListener('pointermove', mpState.listeners.move, { passive: true })
-        window.addEventListener('pointerout', mpState.listeners.out, { passive: true })
-        window.addEventListener('blur', resetMagnetics)
-        window.addEventListener('scroll', mpState.listeners.scroll, { capture: true, passive: true })
-        window.addEventListener('click', mpState.listeners.click, true)
-        window.addEventListener('keydown', mpState.listeners.keydown, true)
-        mpState.reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
-        try { mpState.reduced.addEventListener('change', mpState.listeners.reduced) } catch {}
+      mpState.listeners = {
+        click: () => armPageEnter(),
+        keydown: e => {
+          if (['Enter', ' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Escape'].includes(e.key)) armPageEnter()
+        },
+        reduced: () => { if (motionReduced()) disarmPageEnter() },
       }
-      refreshMotionIndicators()
+      window.addEventListener('click', mpState.listeners.click, true)
+      window.addEventListener('keydown', mpState.listeners.keydown, true)
+      mpState.reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
+      try { mpState.reduced.addEventListener('change', mpState.listeners.reduced) } catch {}
     }
 
     function uninstallMotion() {
@@ -1617,23 +1366,12 @@ body[data-tivano-skin] .tvp .tvp-range:focus-visible {
       if (mpState.observer) { mpState.observer.disconnect(); mpState.observer = null }
       const L = mpState.listeners
       if (L) {
-        window.removeEventListener('pointermove', L.move)
-        window.removeEventListener('pointerout', L.out)
-        window.removeEventListener('blur', resetMagnetics)
-        window.removeEventListener('scroll', L.scroll, { capture: true })
         window.removeEventListener('click', L.click, true)
         window.removeEventListener('keydown', L.keydown, true)
         try { mpState.reduced?.removeEventListener('change', L.reduced) } catch {}
         mpState.listeners = null
       }
-      if (mpState.raf) { window.cancelAnimationFrame(mpState.raf); mpState.raf = 0 }
       if (mpState.pageAnimation) { try { mpState.pageAnimation.cancel() } catch {} mpState.pageAnimation = null }
-      for (const bar of mpState.bars) { try { bar.remove() } catch {} }
-      mpState.bars.clear()
-      resetMagnetics()
-      for (const el of document.querySelectorAll('[data-conversation-tabs]')) {
-        try { el._tvInk = null; if (mpState.tabDone.has(el)) { el.style.removeProperty('position'); mpState.tabDone.delete(el) } } catch {}
-      }
     }
 
     function ensureWeather() {
@@ -1711,7 +1449,6 @@ body[data-tivano-skin] .tvp .tvp-range:focus-visible {
       }
       if (weatherEl) updateWeather()
       else ensureWeather()
-      if (mpState.listeners) refreshMotionIndicators()
     }
 
     let applyAllFrame = 0
@@ -1869,7 +1606,7 @@ body[data-tivano-skin] .tvp .tvp-range:focus-visible {
           h('div', { className: 'tvp-row' },
             h('div', { className: 'tvp-label' },
               h('span', { className: 'tvp-name' }, '界面动效'),
-              h('span', { className: 'tvp-desc' }, '下划线滑动、按钮磁吸、代码复制闪光与折叠展开')),
+              h('span', { className: 'tvp-desc' }, '切换页面时内容淡入')),
             seg('界面动效', [['on', '开启'], ['off', '关闭']], state.motion === 'off' ? 'off' : 'on', id => patch({ motion: id === 'on' })))),
         h('section', { className: 'tvp-card' },
           h('h3', { className: 'tvp-section-title' }, '天气窗'),
