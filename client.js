@@ -970,6 +970,108 @@ body[data-tivano-skin] .tvp .tvp-range:focus-visible {
 }
 
 
+/* ---------- settings dialog: one Tivano card with a quiet rail ---------- */
+body[data-tivano-skin] [class*="_overlay"]:has(> [data-shortcut-modal="settings"]) > [class*="_mask"] {
+  background: rgb(0 0 0 / 0.22) !important;
+  -webkit-backdrop-filter: blur(8px) !important;
+  backdrop-filter: blur(8px) !important;
+}
+body[data-tivano-skin][data-tivano-appearance="dark"] [class*="_overlay"]:has(> [data-shortcut-modal="settings"]) > [class*="_mask"] {
+  background: rgb(0 0 0 / 0.5) !important;
+}
+
+body[data-tivano-skin] [data-shortcut-modal="settings"] {
+  --dsw-radius-xl: 16px;
+  --dsw-alias-settings-card-fill: var(--tv-input);
+  --dsw-alias-settings-card-stroke: var(--tv-border);
+  --dsw-alias-bg-module-platform: var(--tv-layer-2);
+  background: var(--tv-card) !important;
+  border: 0.5px solid var(--tv-card-edge) !important;
+  border-radius: 20px !important;
+  box-shadow: 0 24px 64px rgb(0 0 0 / 0.16), var(--tv-card-shadow) !important;
+}
+body[data-tivano-skin][data-tivano-appearance="dark"] [data-shortcut-modal="settings"] {
+  border-color: var(--tv-border) !important;
+  box-shadow: 0 24px 64px rgb(0 0 0 / 0.55), var(--tv-card-shadow) !important;
+}
+
+body[data-tivano-skin] [data-shortcut-modal="settings"] > [class*="_navTitle"] {
+  padding: 20px 12px 10px 20px !important;
+  font-size: 16px !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.01em;
+  border-right: 0.5px solid var(--tv-border);
+}
+body[data-tivano-skin] [data-shortcut-modal="settings"] > nav {
+  padding: 4px 12px 12px !important;
+  border-right: 0.5px solid var(--tv-border);
+}
+body[data-tivano-skin] [data-shortcut-modal="settings"] > nav button {
+  height: 36px !important;
+  padding: 0 12px !important;
+  gap: 10px !important;
+  border-radius: 10px !important;
+  color: var(--tv-ink-2) !important;
+  font-weight: 500 !important;
+  transition: background-color 150ms ease-out, color 150ms ease-out;
+}
+body[data-tivano-skin] [data-shortcut-modal="settings"] > nav button:hover {
+  background: var(--tv-hover) !important;
+  color: var(--tv-ink) !important;
+}
+body[data-tivano-skin] [data-shortcut-modal="settings"] > nav button[aria-current="true"],
+body[data-tivano-skin] [data-shortcut-modal="settings"] > nav button[aria-current="true"]:hover {
+  background: var(--tv-active) !important;
+  color: var(--tv-ink) !important;
+}
+body[data-tivano-skin] [data-shortcut-modal="settings"] > nav button[aria-current="true"] [class*="_navIcon"] {
+  color: var(--tv-accent);
+}
+
+body[data-tivano-skin] [data-shortcut-modal="settings"] > [class*="_header"] {
+  height: 56px !important;
+  padding: 18px 16px 8px 12px !important;
+  align-items: center !important;
+}
+body[data-tivano-skin] [data-shortcut-modal="settings"] > [class*="_header"] > button {
+  width: 28px !important;
+  height: 28px !important;
+  border-radius: 8px !important;
+  color: var(--tv-ink-2) !important;
+  transition: background-color 150ms ease-out, color 150ms ease-out;
+}
+body[data-tivano-skin] [data-shortcut-modal="settings"] > [class*="_header"] > button:hover {
+  background: var(--tv-hover) !important;
+  color: var(--tv-ink) !important;
+}
+body[data-tivano-skin] [data-shortcut-modal="settings"] > nav button:focus-visible,
+body[data-tivano-skin] [data-shortcut-modal="settings"] > [class*="_header"] > button:focus-visible {
+  outline: 2px solid var(--tv-accent) !important;
+  outline-offset: 2px;
+}
+
+body[data-tivano-skin] [data-shortcut-modal="settings"] > [class*="_options"] {
+  padding: 0 24px 24px !important;
+  scrollbar-width: thin;
+}
+body[data-tivano-skin] [data-shortcut-modal="settings"] [class*="_options"] h2 {
+  font-size: 20px !important;
+  line-height: 28px !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.01em;
+}
+body[data-tivano-skin] [data-shortcut-modal="settings"] .tvp {
+  padding: 8px 0 32px;
+}
+body[data-tivano-skin] [data-shortcut-modal="settings"] .tvp-title {
+  margin: 0 0 6px;
+}
+body[data-tivano-skin] [data-shortcut-modal="settings"] .tvp-card {
+  background: var(--tv-input) !important;
+  border-color: var(--tv-border) !important;
+  box-shadow: none !important;
+}
+
 /* ---------- plugin page (built-in plugin manager + third-party plugin pages) ----------
  * Only align design tokens and focus rings with the rest of the skin. Do not restyle
  * host buttons: the built-in page has its own split-button geometry and states. */
