@@ -412,6 +412,39 @@ body[data-tivano-skin] [data-composer-card] button[class$="_trigger"] svg[class$
   height: 14px !important;
 }
 
+/* ---------- workspace directories: grouped sections (目录分组) ---------- */
+body[data-tivano-skin] [class*="_sidebarCol"] [class*="_groupSection"] + [class*="_groupSection"] {
+  margin-top: 8px !important;
+  padding-top: 8px !important;
+  border-top: 0.5px solid var(--tv-border) !important;
+}
+
+body[data-tivano-skin] [class*="_sidebarCol"] [data-row-key^="workspace:"] [class*="_projectText"] {
+  order: 1;
+}
+
+body[data-tivano-skin] [class*="_sidebarCol"] [data-row-key^="workspace:"] [class*="_title"] {
+  font-weight: 600;
+}
+
+body[data-tivano-skin] [class*="_sidebarCol"] [data-row-key^="workspace:"] [class*="_folder"] {
+  display: inline-flex !important;
+  order: 0;
+}
+
+body[data-tivano-skin] [class*="_sidebarCol"] [data-row-key^="workspace:"] [class*="_chevron"] {
+  display: inline-flex !important;
+  order: 2;
+}
+
+body[data-tivano-skin] [class*="_sidebarCol"] [data-row-key^="workspace:"] [class*="_rowActions"] {
+  order: 3;
+}
+
+body[data-tivano-skin] [class*="_sidebarCol"] [class*="_groupSection"] > [class*="_sessionRow"] {
+  margin-left: 12px !important;
+}
+
 /* ---------- workspace folder icon: Kubai folder (official SVG, animated on expand) ---------- */
 body[data-tivano-skin] [data-row-key^="workspace:"] [class*="_folder"] > svg:not(.tv-kubai-folder) {
   display: none !important;
