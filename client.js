@@ -5,7 +5,7 @@ window.__ModuleLoader__.load({
     const h = React.createElement
     const ATTR = 'data-tivano-skin'
     const STORE_KEY = 'dsh-tivano-skin:settings'
-    const DEFAULTS = { transparency: 0, appearance: 'system', accent: 'system', wallpaper: '', weather: true, nav: true, width: 'default' }
+    const DEFAULTS = { transparency: 0, appearance: 'system', accent: 'system', wallpaper: '', weather: true, nav: true, width: 'default', motion: 'on' }
     const ACCENTS = [
       { id: 'system', name: '系统强调色', light: 'rgb(135 181 89)', dark: 'rgb(135 181 89)' },
       { id: 'breeze', name: '牛油果', light: 'rgb(123 165 143)', dark: 'rgb(123 165 143)' },
@@ -912,6 +912,122 @@ body[data-tivano-skin] .tvp .tvp-range:focus-visible {
   outline-offset: 2px;
 }
 
+
+/* ---------- motion: springs, magnetic pull, page enter and details ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .tv-motion-tab-ink {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    height: 2px;
+    border-radius: 999px;
+    pointer-events: none;
+    background: var(--tv-accent);
+    box-shadow: 0 0 10px color-mix(in srgb, var(--tv-accent) 55%, transparent);
+    transform-origin: left center;
+    will-change: transform;
+  }
+  .tv-motion-pill {
+    position: absolute;
+    left: 2px;
+    width: 3px;
+    border-radius: 999px;
+    pointer-events: none;
+    background: var(--tv-accent);
+    box-shadow: 0 0 10px color-mix(in srgb, var(--tv-accent) 60%, transparent);
+    transform-origin: center top;
+    will-change: transform;
+  }
+  body[data-tivano-skin][data-tivano-motion="on"] .tv-motion-tab-ink { display: block; }
+  body[data-tivano-skin][data-tivano-motion="off"] .tv-motion-tab-ink,
+  body[data-tivano-skin][data-tivano-motion="off"] .tv-motion-pill { display: none !important; }
+  body[data-tivano-skin][data-tivano-motion="on"] [data-conversation-tabs] [role="tab"]::after {
+    opacity: 0 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  body[data-tivano-skin][data-tivano-motion="on"] [role="treeitem"][data-row-key^="session:"][aria-selected="true"] {
+    background-color: var(--tv-active) !important;
+    box-shadow: 0 0 14px -8px color-mix(in srgb, var(--tv-accent) 68%, transparent) !important;
+  }
+  body[data-tivano-skin][data-tivano-motion="on"] button[class*="_newSession"],
+  body[data-tivano-skin][data-tivano-motion="on"] [data-composer-card] button[class*="_primary"] {
+    transform: translate3d(var(--tv-mag-x, 0px), var(--tv-mag-y, 0px), 0) !important;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    body[data-tivano-skin][data-tivano-motion="on"] [role="treeitem"][data-row-key],
+    body[data-tivano-skin][data-tivano-motion="on"] button[class*="_panelRow"] {
+      transition: background-color 200ms ease-out, translate 240ms cubic-bezier(0.22, 1.28, 0.36, 1), box-shadow 240ms ease-out;
+    }
+    body[data-tivano-skin][data-tivano-motion="on"] [role="treeitem"][data-row-key]:hover,
+    body[data-tivano-skin][data-tivano-motion="on"] button[class*="_panelRow"]:hover {
+      translate: 2px 0;
+    }
+  }
+  body[data-tivano-skin][data-tivano-motion="on"] pre {
+    transition: transform 240ms ease-out, box-shadow 240ms ease-out;
+  }
+  body[data-tivano-skin][data-tivano-motion="on"] pre:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 10px 26px -18px color-mix(in srgb, var(--tv-accent) 45%, transparent);
+  }
+  @keyframes tv-copy-flash {
+    0% { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tv-accent) 85%, #fff), 0 0 22px -4px color-mix(in srgb, var(--tv-accent) 70%, transparent); }
+    100% { box-shadow: inset 0 0 0 1px transparent, 0 0 0 0 transparent; }
+  }
+  body[data-tivano-skin][data-tivano-motion="on"] .tv-copy-flash {
+    animation: tv-copy-flash 460ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  body[data-tivano-skin][data-tivano-motion="on"] details {
+    interpolate-size: allow-keywords;
+  }
+  body[data-tivano-skin][data-tivano-motion="on"] details::details-content {
+    block-size: 0;
+    opacity: 0;
+    overflow: clip;
+    transition: block-size 460ms cubic-bezier(0.22, 1.28, 0.36, 1), opacity 300ms ease, content-visibility 460ms allow-discrete;
+  }
+  body[data-tivano-skin][data-tivano-motion="on"] details[open]::details-content {
+    block-size: auto;
+    opacity: 1;
+  }
+  body[data-tivano-skin][data-tivano-motion="on"] details > summary {
+    cursor: pointer;
+  }
+  body[data-tivano-skin][data-tivano-motion="on"] details > summary svg {
+    transition: rotate 460ms cubic-bezier(0.34, 1.56, 0.64, 1), scale 460ms cubic-bezier(0.34, 1.56, 0.64, 1), color 180ms ease;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    body[data-tivano-skin][data-tivano-motion="on"] details > summary:hover {
+      color: var(--tv-accent);
+    }
+    body[data-tivano-skin][data-tivano-motion="on"] details > summary:hover svg {
+      scale: 1.12;
+    }
+  }
+  @keyframes tv-dialog-in {
+    from { opacity: 0; translate: 0 8px; scale: 0.965; }
+    to { opacity: 1; translate: 0 0; scale: 1; }
+  }
+  body[data-tivano-skin][data-tivano-motion="on"] [role="dialog"],
+  body[data-tivano-skin][data-tivano-motion="on"] [aria-modal="true"],
+  body[data-tivano-skin][data-tivano-motion="on"] dialog[open] {
+    animation: tv-dialog-in 320ms cubic-bezier(0.22, 1.28, 0.36, 1) backwards;
+  }
+  body[data-tivano-skin][data-tivano-motion="on"] :where(button[class*="_iconButton"], [role="tab"], [class*="_addTab"], [class*="_tabClose"]):not(:disabled):active {
+    scale: 0.96;
+  }
+  body[data-tivano-skin][data-tivano-motion="on"] [role="switch"]:not(:disabled):active,
+  body[data-tivano-skin][data-tivano-motion="on"] input[type="checkbox"]:not(:disabled):active {
+    scale: 0.94;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-tivano-skin] .tv-motion-tab-ink,
+  body[data-tivano-skin] .tv-motion-pill { display: none !important; }
+  body[data-tivano-skin] [data-conversation-tabs] [role="tab"]::after { opacity: 1 !important; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   body[data-tivano-skin] .tvp-swatch,
   body[data-tivano-skin] .tvp-seg button,
@@ -1177,6 +1293,324 @@ body[data-tivano-skin] .tvp .tvp-range:focus-visible {
       }
     }
 
+    /* ---------- motion: shared-element springs, magnetic pull, copy flash, page enter ---------- */
+    const mpState = {
+      listeners: null, raf: 0, pageAnimation: null, beforePage: null, navTimer: 0, navPending: 0, observer: null,
+      bars: new Set(), magSeen: new WeakSet(), tabDone: new WeakSet(), pillDone: new WeakSet(),
+    }
+
+    function motionOn() { return settings.motion !== 'off' }
+
+    function motionReduced() {
+      try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches } catch { return false }
+    }
+
+    function relativeRect(host, item) {
+      const hr = host.getBoundingClientRect()
+      const ir = item.getBoundingClientRect()
+      return { left: ir.left - hr.left + (host.scrollLeft || 0), top: ir.top - hr.top + (host.scrollTop || 0), width: ir.width, height: ir.height }
+    }
+
+    function morphBar(bar, from, to, axis) {
+      if (axis === 'x') {
+        bar.style.left = to.left + 'px'
+        bar.style.width = to.width + 'px'
+      } else {
+        bar.style.top = to.top + 'px'
+        bar.style.height = to.height + 'px'
+      }
+      if (motionReduced() || !from || typeof bar.animate !== 'function') return
+      if (axis === 'x') {
+        const dx = from.left - to.left
+        const sx = to.width > 0 ? Math.max(0.2, from.width / to.width) : 1
+        if (Math.abs(dx) < 0.5 && Math.abs(sx - 1) < 0.02) return
+        bar.animate([
+          { transform: 'translate3d(' + dx.toFixed(2) + 'px, 0, 0) scaleX(' + sx.toFixed(3) + ')' },
+          { transform: 'translate3d(' + (dx * 0.14).toFixed(2) + 'px, 0, 0) scaleX(' + (1 + Math.min(0.14, Math.abs(dx) / 900)).toFixed(3) + ')', offset: 0.58 },
+          { transform: 'translate3d(0, 0, 0) scaleX(1)' },
+        ], { duration: 340, easing: 'cubic-bezier(0.22, 1.28, 0.36, 1)' })
+      } else {
+        const dy = from.top - to.top
+        const sy = to.height > 0 ? Math.max(0.2, from.height / to.height) : 1
+        if (Math.abs(dy) < 0.5 && Math.abs(sy - 1) < 0.02) return
+        bar.animate([
+          { transform: 'translate3d(0, ' + dy.toFixed(2) + 'px, 0) scaleY(' + sy.toFixed(3) + ')' },
+          { transform: 'translate3d(0, ' + (dy * 0.14).toFixed(2) + 'px, 0) scaleY(' + (1 + Math.min(0.18, Math.abs(dy) / 600)).toFixed(3) + ')', offset: 0.58 },
+          { transform: 'translate3d(0, 0, 0) scaleY(1)' },
+        ], { duration: 340, easing: 'cubic-bezier(0.22, 1.28, 0.36, 1)' })
+      }
+    }
+
+    function ensureRelative(host, doneSet) {
+      if (getComputedStyle(host).position === 'static') {
+        host.style.position = 'relative'
+        doneSet.add(host)
+      }
+    }
+
+    function syncTabInk(tablist) {
+      if (!tablist || !tablist.isConnected) return
+      let bar = tablist.querySelector('.tv-motion-tab-ink')
+      const active = motionOn() && !motionReduced()
+      const selected = tablist.querySelector('[role="tab"][aria-selected="true"]')
+      if (!active || !(selected instanceof HTMLElement)) {
+        if (bar) { bar.remove(); mpState.bars.delete(bar) }
+        tablist._tvInk = null
+        return
+      }
+      ensureRelative(tablist, mpState.tabDone)
+      if (!bar) {
+        bar = document.createElement('span')
+        bar.className = 'tv-motion-tab-ink'
+        bar.setAttribute('aria-hidden', 'true')
+        tablist.appendChild(bar)
+        mpState.bars.add(bar)
+      }
+      const r = relativeRect(tablist, selected)
+      const to = { left: r.left, width: r.width }
+      morphBar(bar, tablist._tvInk || null, to, 'x')
+      tablist._tvInk = to
+    }
+
+    function syncSidebarPill(host) {
+      if (!host || !host.isConnected) return
+      let bar = host.querySelector('.tv-motion-pill')
+      const active = motionOn() && !motionReduced()
+      const selected = host.querySelector('[role="treeitem"][data-row-key^="session:"][aria-selected="true"]')
+      if (!active || !(selected instanceof HTMLElement)) {
+        if (bar) { bar.remove(); mpState.bars.delete(bar) }
+        host._tvPill = null
+        return
+      }
+      ensureRelative(host, mpState.pillDone)
+      if (!bar) {
+        bar = document.createElement('span')
+        bar.className = 'tv-motion-pill'
+        bar.setAttribute('aria-hidden', 'true')
+        host.appendChild(bar)
+        mpState.bars.add(bar)
+      }
+      const r = relativeRect(host, selected)
+      const to = { top: r.top + 6, height: Math.max(12, r.height - 12) }
+      morphBar(bar, host._tvPill || null, to, 'y')
+      host._tvPill = to
+    }
+
+    const MAG_SELECTOR = '[data-composer-card] button[class*="_primary"], button[class*="_newSession"]'
+
+    function magneticFor(mag) {
+      if (!mag._tvPx && mag._tvPx !== 0) return
+      const r = mag.getBoundingClientRect()
+      if (r.width <= 0 || r.height <= 0) return
+      const max = mag.matches('[data-composer-card] button[class*="_primary"]') ? 3 : 2.5
+      const w = r.width
+      const h = r.height
+      const nx = Math.max(-1, Math.min(1, (mag._tvPx - (r.left + w / 2)) / (w / 2 + 8)))
+      const ny = Math.max(-1, Math.min(1, (mag._tvPy - (r.top + h / 2)) / (h / 2 + 6)))
+      mag.style.setProperty('--tv-mag-x', (nx * max).toFixed(2) + 'px')
+      mag.style.setProperty('--tv-mag-y', (ny * max).toFixed(2) + 'px')
+    }
+
+    function resetMagnetics() {
+      for (const mag of document.querySelectorAll(MAG_SELECTOR)) {
+        mag.style.removeProperty('--tv-mag-x')
+        mag.style.removeProperty('--tv-mag-y')
+        mag._tvPx = undefined
+        mag._tvPy = undefined
+      }
+    }
+
+    function copyFlashFor(event) {
+      const t = event.target instanceof Element ? event.target : null
+      if (!t) return
+      const btn = t.closest('button')
+      if (!btn) return
+      const meta = (btn.getAttribute('aria-label') || '') + ' ' + (btn.getAttribute('title') || '') + ' ' + (btn.className || '')
+      const label = (btn.textContent || '').trim()
+      if (!/copy|复制/i.test(meta) && !/^(copy|copied|复制|已复制)$/i.test(label)) return
+      const surface = btn.closest('pre') || btn
+      surface.classList.remove('tv-copy-flash')
+      void surface.offsetWidth
+      surface.classList.add('tv-copy-flash')
+      window.setTimeout(() => surface.classList.remove('tv-copy-flash'), 520)
+    }
+
+    function pageSnapshot() {
+      const panel = document.querySelector('[class*="_mainPanel"]')
+      if (!(panel instanceof HTMLElement)) return null
+      const visible = el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 }
+      const detail = [...panel.querySelectorAll('[data-plugin-detail]')].find(visible)
+      if (detail) {
+        const tab = detail.querySelector('[role="tab"][aria-selected="true"]')
+        const head = detail.querySelector('[data-plugin-header-part="title"], h1, h2')
+        return { panel, signature: 'detail:' + (detail.getAttribute('data-plugin-detail') || '') + ':' + (tab?.textContent || '').trim() + ':' + (head?.textContent || '').trim().slice(0, 60) }
+      }
+      const plugin = [...panel.querySelectorAll('[data-plugin-panel]')].find(visible)
+      if (plugin) {
+        const title = plugin.querySelector('[data-plugin-header-part="title"], h1')
+        return { panel, signature: 'plugin:' + (title?.textContent || '').trim() + ':' + (plugin.querySelector('[role="tab"][aria-selected="true"]')?.textContent || '').trim() }
+      }
+      const conv = [...panel.querySelectorAll('[data-conversation-content]')].find(visible)
+      if (conv) {
+        const host = conv.hasAttribute('data-conversation-session') ? conv : conv.closest('[data-conversation-session]')
+        const root = conv.closest('[data-phase]')
+        const title = (root || panel).querySelector('[class*="_titleRow"]')
+        return { panel, signature: 'conversation:' + (host?.getAttribute('data-conversation-session') || '') + ':' + (title?.textContent || '').trim().slice(0, 60) }
+      }
+      const heads = [...panel.querySelectorAll('h1, h2, h3')].filter(h => h.getBoundingClientRect().height > 0).slice(0, 3).map(h => (h.textContent || '').trim().slice(0, 60)).join('|')
+      return { panel, signature: 'other:' + heads + ':' + (panel.textContent || '').trim().slice(0, 60) }
+    }
+
+    function disarmPageEnter() {
+      if (mpState.observer) mpState.observer.disconnect()
+      mpState.beforePage = null
+      if (mpState.navPending) { window.cancelAnimationFrame(mpState.navPending); mpState.navPending = 0 }
+      window.clearTimeout(mpState.navTimer)
+    }
+
+    function armPageEnter() {
+      if (!motionOn() || motionReduced()) return
+      const snap = pageSnapshot()
+      disarmPageEnter()
+      if (!snap) return
+      mpState.beforePage = snap
+      if (mpState.observer) {
+        mpState.observer.observe(document.body, {
+          childList: true, subtree: true, attributes: true,
+          attributeFilter: ['hidden', 'style', 'class', 'aria-hidden', 'aria-selected', 'data-phase', 'data-plugin-detail', 'data-conversation-session', 'data-global-panel'],
+        })
+      }
+      mpState.navTimer = window.setTimeout(disarmPageEnter, 700)
+    }
+
+    function checkPageEnter() {
+      mpState.navPending = 0
+      const before = mpState.beforePage
+      if (!before) return
+      const after = pageSnapshot()
+      if (!after || after.signature === before.signature) return
+      disarmPageEnter()
+      const panel = after.panel
+      if (typeof panel.animate !== 'function') return
+      if (mpState.pageAnimation) { try { mpState.pageAnimation.cancel() } catch {} }
+      const anim = panel.animate([
+        { opacity: 0, transform: 'translate3d(0, 10px, 0) scale(0.985)', filter: 'blur(6px)' },
+        { opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)', filter: 'blur(0)' },
+      ], { duration: 420, easing: 'cubic-bezier(0.18, 1.16, 0.3, 1)' })
+      mpState.pageAnimation = anim
+      anim.finished.catch(() => {}).then(() => { if (mpState.pageAnimation === anim) mpState.pageAnimation = null })
+    }
+
+    function watchNavigation(event) {
+      if (!motionOn() || motionReduced()) return
+      const t = event.target instanceof Element ? event.target : null
+      if (!t) return
+      if (event.type === 'click' && t.closest('[data-conversation-tabs] [role="tab"]')) {
+        const tablist = t.closest('[data-conversation-tabs]')
+        window.requestAnimationFrame(() => syncTabInk(tablist))
+      } else if (event.type === 'click' && t.closest('[role="treeitem"][data-row-key^="session:"]')) {
+        const row = t.closest('[role="treeitem"][data-row-key^="session:"]')
+        if (row.parentElement) window.requestAnimationFrame(() => syncSidebarPill(row.parentElement))
+      }
+    }
+
+    function refreshMotionIndicators() {
+      for (const tablist of document.querySelectorAll('[data-conversation-tabs]')) syncTabInk(tablist)
+      for (const row of document.querySelectorAll('[role="treeitem"][data-row-key^="session:"]')) {
+        const host = row.parentElement
+        if (host && host.querySelector('[role="treeitem"][data-row-key^="session:"]')) syncSidebarPill(host)
+      }
+    }
+
+    function settleMotion() {
+      for (const bar of mpState.bars) {
+        try { bar.getAnimations()?.forEach(a => a.cancel()) } catch {}
+      }
+      resetMagnetics()
+    }
+
+    function paintMotion() {
+      mpState.raf = 0
+      if (!motionOn() || motionReduced()) { resetMagnetics(); return }
+      for (const mag of document.querySelectorAll(MAG_SELECTOR)) magneticFor(mag)
+    }
+
+    function installMotion() {
+      mpState.observer = new MutationObserver(() => {
+        if (!mpState.beforePage || mpState.navPending) return
+        mpState.navPending = window.requestAnimationFrame(checkPageEnter)
+      })
+      const L = mpState.listeners
+      if (!L) {
+        mpState.listeners = {
+          move: e => {
+            if (!motionOn() || motionReduced()) return
+            const t = e.target instanceof Element ? e.target : null
+            const mag = t ? t.closest(MAG_SELECTOR) : null
+            if (!mag) { resetMagnetics(); return }
+            mag._tvPx = e.clientX
+            mag._tvPy = e.clientY
+            magneticFor(mag)
+            if (!mpState.raf) mpState.raf = window.requestAnimationFrame(paintMotion)
+          },
+          out: e => {
+            if (e.target === document.documentElement || e.target === document.body) resetMagnetics()
+            else if (e.target instanceof Element && e.target.closest(MAG_SELECTOR)) resetMagnetics()
+          },
+          scroll: () => resetMagnetics(),
+          click: e => {
+            if (!motionOn()) return
+            watchNavigation(e)
+            copyFlashFor(e)
+            armPageEnter()
+          },
+          keydown: e => {
+            if (['Enter', ' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Escape'].includes(e.key)) armPageEnter()
+            watchNavigation(e)
+          },
+          reduced: () => { if (motionReduced()) settleMotion() },
+        }
+        window.addEventListener('pointermove', mpState.listeners.move, { passive: true })
+        window.addEventListener('pointerout', mpState.listeners.out, { passive: true })
+        window.addEventListener('blur', resetMagnetics)
+        window.addEventListener('scroll', mpState.listeners.scroll, { capture: true, passive: true })
+        window.addEventListener('click', mpState.listeners.click, true)
+        window.addEventListener('keydown', mpState.listeners.keydown, true)
+        mpState.reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
+        try { mpState.reduced.addEventListener('change', mpState.listeners.reduced) } catch {}
+      }
+      refreshMotionIndicators()
+    }
+
+    function uninstallMotion() {
+      disarmPageEnter()
+      if (mpState.observer) { mpState.observer.disconnect(); mpState.observer = null }
+      const L = mpState.listeners
+      if (L) {
+        window.removeEventListener('pointermove', L.move)
+        window.removeEventListener('pointerout', L.out)
+        window.removeEventListener('blur', resetMagnetics)
+        window.removeEventListener('scroll', L.scroll, { capture: true })
+        window.removeEventListener('click', L.click, true)
+        window.removeEventListener('keydown', L.keydown, true)
+        try { mpState.reduced?.removeEventListener('change', L.reduced) } catch {}
+        mpState.listeners = null
+      }
+      if (mpState.raf) { window.cancelAnimationFrame(mpState.raf); mpState.raf = 0 }
+      if (mpState.pageAnimation) { try { mpState.pageAnimation.cancel() } catch {} mpState.pageAnimation = null }
+      for (const bar of mpState.bars) { try { bar.remove() } catch {} }
+      mpState.bars.clear()
+      resetMagnetics()
+      for (const el of document.querySelectorAll('[data-conversation-tabs]')) {
+        try { el._tvInk = null; if (mpState.tabDone.has(el)) { el.style.removeProperty('position'); mpState.tabDone.delete(el) } } catch {}
+      }
+      for (const el of document.querySelectorAll('[role="treeitem"][data-row-key^="session:"]')) {
+        const host = el.parentElement
+        if (!host) continue
+        try { host._tvPill = null; if (mpState.pillDone.has(host)) { host.style.removeProperty('position'); mpState.pillDone.delete(host) } } catch {}
+      }
+    }
+
     function ensureWeather() {
       if (!settings.weather && !weatherEl) return
       const root = document.querySelector('[class*="_sidebarCol"] [class*="_root"]:has(> [class*="_logoRow"])')
@@ -1238,6 +1672,7 @@ body[data-tivano-skin] .tvp .tvp-range:focus-visible {
       setAttr('data-tivano-accent', settings.accent || 'system')
       setAttr('data-tivano-nav', settings.nav === false ? 'off' : 'on')
       setAttr('data-tivano-width', settings.width === 'full' ? 'full' : 'default')
+      setAttr('data-tivano-motion', settings.motion === 'off' ? 'off' : 'on')
       const transparency = Math.max(0, Math.min(100, Number(settings.transparency) || 0))
       const alpha = String(1 - transparency / 100)
       if (body.style.getPropertyValue('--tv-window-alpha') !== alpha) body.style.setProperty('--tv-window-alpha', alpha)
@@ -1251,6 +1686,7 @@ body[data-tivano-skin] .tvp .tvp-range:focus-visible {
       }
       if (weatherEl) updateWeather()
       else ensureWeather()
+      if (mpState.listeners) refreshMotionIndicators()
     }
 
     let applyAllFrame = 0
@@ -1310,7 +1746,7 @@ body[data-tivano-skin] .tvp .tvp-range:focus-visible {
         setError('')
         settings = candidate
         setState(settings)
-        if ('appearance' in next || 'accent' in next || 'transparency' in next || 'nav' in next || 'width' in next || 'wallpaper' in next) applyAll()
+        if ('appearance' in next || 'accent' in next || 'transparency' in next || 'nav' in next || 'width' in next || 'wallpaper' in next || 'motion' in next) applyAll()
       }
       const onPickFile = async event => {
         const input = event.target
@@ -1404,6 +1840,13 @@ body[data-tivano-skin] .tvp .tvp-range:focus-visible {
                   style: { display: 'none' }, onChange: onPickFile,
                 }))))),
         h('section', { className: 'tvp-card' },
+          h('h3', { className: 'tvp-section-title' }, '动效'),
+          h('div', { className: 'tvp-row' },
+            h('div', { className: 'tvp-label' },
+              h('span', { className: 'tvp-name' }, '界面动效'),
+              h('span', { className: 'tvp-desc' }, '下划线滑动、按钮磁吸、代码复制闪光与折叠展开')),
+            seg('界面动效', [['on', '开启'], ['off', '关闭']], state.motion === 'off' ? 'off' : 'on', id => patch({ motion: id === 'on' })))),
+        h('section', { className: 'tvp-card' },
           h('h3', { className: 'tvp-section-title' }, '天气窗'),
           h('div', { className: 'tvp-row' },
             h('div', { className: 'tvp-label' },
@@ -1427,6 +1870,7 @@ body[data-tivano-skin] .tvp .tvp-range:focus-visible {
       const onMq = () => { if (settings.appearance === 'system') { weatherPosterMode = ''; applyAll() } }
       try { mq?.addEventListener('change', onMq) } catch {}
       applyBody()
+      installMotion()
       const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
       motion.addEventListener('change', updateWeather)
       const onVisibility = () => {
@@ -1495,6 +1939,7 @@ body[data-tivano-skin] .tvp .tvp-range:focus-visible {
       return () => {
         layout.disconnect()
         if (layoutFrame) window.cancelAnimationFrame(layoutFrame)
+        uninstallMotion()
         if (applyAllFrame) window.cancelAnimationFrame(applyAllFrame)
         if (weatherFrame) window.cancelAnimationFrame(weatherFrame)
         sizes.disconnect()
