@@ -956,28 +956,28 @@ body[data-tivano-skin] .tvp .tvp-range:focus-visible {
     transform-origin: left center;
     will-change: transform;
   }
-  .tv-motion-pill {
-    position: absolute;
-    left: 2px;
-    width: 3px;
-    border-radius: 999px;
-    pointer-events: none;
-    background: var(--tv-accent);
-    box-shadow: 0 0 10px color-mix(in srgb, var(--tv-accent) 60%, transparent);
-    transform-origin: center top;
-    will-change: transform;
-  }
   body[data-tivano-skin][data-tivano-motion="on"] .tv-motion-tab-ink { display: block; }
-  body[data-tivano-skin][data-tivano-motion="off"] .tv-motion-tab-ink,
-  body[data-tivano-skin][data-tivano-motion="off"] .tv-motion-pill { display: none !important; }
+  body[data-tivano-skin][data-tivano-motion="off"] .tv-motion-tab-ink { display: none !important; }
   body[data-tivano-skin][data-tivano-motion="on"] [data-conversation-tabs] [role="tab"]::after {
     opacity: 0 !important;
     transform: none !important;
     transition: none !important;
   }
-  body[data-tivano-skin][data-tivano-motion="on"] [role="treeitem"][data-row-key^="session:"][aria-selected="true"] {
-    background-color: var(--tv-active) !important;
-    box-shadow: 0 0 14px -8px color-mix(in srgb, var(--tv-accent) 68%, transparent) !important;
+  body[data-tivano-skin][data-tivano-motion="on"] [role="treeitem"][data-row-key^="session:"][aria-selected="true"]::before {
+    content: '';
+    position: absolute;
+    left: 2px;
+    top: 6px;
+    bottom: 6px;
+    width: 3px;
+    border-radius: 999px;
+    background: var(--tv-accent);
+    box-shadow: 0 0 10px color-mix(in srgb, var(--tv-accent) 55%, transparent);
+    pointer-events: none;
+  }
+  body[data-tivano-skin][data-tivano-motion="on"] [role="treeitem"][data-row-key^="session:"] {
+    position: relative;
+    transition: background-color 200ms ease-out, box-shadow 200ms ease-out;
   }
   body[data-tivano-skin][data-tivano-motion="on"] button[class*="_newSession"],
   body[data-tivano-skin][data-tivano-motion="on"] [data-composer-card] button[class*="_primary"] {
@@ -1052,8 +1052,7 @@ body[data-tivano-skin] .tvp .tvp-range:focus-visible {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  body[data-tivano-skin] .tv-motion-tab-ink,
-  body[data-tivano-skin] .tv-motion-pill { display: none !important; }
+  body[data-tivano-skin] .tv-motion-tab-ink { display: none !important; }
   body[data-tivano-skin] [data-conversation-tabs] [role="tab"]::after { opacity: 1 !important; }
 }
 
@@ -1382,7 +1381,7 @@ body[data-tivano-skin] .tvp .tvp-range:focus-visible {
     /* ---------- motion: shared-element springs, magnetic pull, copy flash, page enter ---------- */
     const mpState = {
       listeners: null, raf: 0, pageAnimation: null, beforePage: null, navTimer: 0, navPending: 0, observer: null,
-      bars: new Set(), magSeen: new WeakSet(), tabDone: new WeakSet(), pillDone: new WeakSet(),
+      bars: new Set(), magSeen: new WeakSet(), tabDone: new WeakSet(),
     }
 
     function motionOn() { return settings.motion !== 'off' }
@@ -1458,29 +1457,7 @@ body[data-tivano-skin] .tvp .tvp-range:focus-visible {
       tablist._tvInk = to
     }
 
-    function syncSidebarPill(host) {
-      if (!host || !host.isConnected) return
-      let bar = host.querySelector('.tv-motion-pill')
-      const active = motionOn() && !motionReduced()
-      const selected = host.querySelector('[role="treeitem"][data-row-key^="session:"][aria-selected="true"]')
-      if (!active || !(selected instanceof HTMLElement)) {
-        if (bar) { bar.remove(); mpState.bars.delete(bar) }
-        host._tvPill = null
-        return
-      }
-      ensureRelative(host, mpState.pillDone)
-      if (!bar) {
-        bar = document.createElement('span')
-        bar.className = 'tv-motion-pill'
-        bar.setAttribute('aria-hidden', 'true')
-        host.appendChild(bar)
-        mpState.bars.add(bar)
-      }
-      const r = relativeRect(host, selected)
-      const to = { top: r.top + 6, height: Math.max(12, r.height - 12) }
-      morphBar(bar, host._tvPill || null, to, 'y')
-      host._tvPill = to
-    }
+    function syncSidebarPill() {}
 
     const MAG_SELECTOR = '[data-composer-card] button[class*="_primary"], button[class*="_newSession"]'
 
@@ -1594,18 +1571,11 @@ body[data-tivano-skin] .tvp .tvp-range:focus-visible {
       if (event.type === 'click' && t.closest('[data-conversation-tabs] [role="tab"]')) {
         const tablist = t.closest('[data-conversation-tabs]')
         window.requestAnimationFrame(() => syncTabInk(tablist))
-      } else if (event.type === 'click' && t.closest('[role="treeitem"][data-row-key^="session:"]')) {
-        const row = t.closest('[role="treeitem"][data-row-key^="session:"]')
-        if (row.parentElement) window.requestAnimationFrame(() => syncSidebarPill(row.parentElement))
       }
     }
 
     function refreshMotionIndicators() {
       for (const tablist of document.querySelectorAll('[data-conversation-tabs]')) syncTabInk(tablist)
-      for (const row of document.querySelectorAll('[role="treeitem"][data-row-key^="session:"]')) {
-        const host = row.parentElement
-        if (host && host.querySelector('[role="treeitem"][data-row-key^="session:"]')) syncSidebarPill(host)
-      }
     }
 
     function settleMotion() {
@@ -1689,11 +1659,6 @@ body[data-tivano-skin] .tvp .tvp-range:focus-visible {
       resetMagnetics()
       for (const el of document.querySelectorAll('[data-conversation-tabs]')) {
         try { el._tvInk = null; if (mpState.tabDone.has(el)) { el.style.removeProperty('position'); mpState.tabDone.delete(el) } } catch {}
-      }
-      for (const el of document.querySelectorAll('[role="treeitem"][data-row-key^="session:"]')) {
-        const host = el.parentElement
-        if (!host) continue
-        try { host._tvPill = null; if (mpState.pillDone.has(host)) { host.style.removeProperty('position'); mpState.pillDone.delete(host) } } catch {}
       }
     }
 
