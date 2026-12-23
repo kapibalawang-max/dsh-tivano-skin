@@ -321,61 +321,47 @@ body[data-tivano-skin] [class*="_centerCol"] header[class*="_header"] button[cla
   line-height: 24px !important;
 }
 
-/* View tabs (Chat / Context) sit right of the title text, on the title
- * line, instead of a strip of their own below. The host header is a grid:
- * leading slot, then the title row (title cluster, utilities, corner),
- * then the tab strip spanning both columns on the second row. The
- * tablist inside the strip carries the conversation-tabs data attribute; the strip
- * itself has no such attribute, so select it as the element wrapping
- * that tablist. Class-name substrings in this page collide with
- * unrelated classes, so key off the attribute instead.
- * Turn the header into a flex row and flatten the title row
- * (display: contents): title cluster first, tab strip right after it,
- * utilities and corner last, with the utilities taking the auto margin
- * so they stay at the right edge. The cluster shrinks and clips long
- * titles instead of pushing the strip out. The title row is also the
- * inline-size container its occupants shed text against; move that
- * container to the header, whose width tracks the same row. */
-body[data-tivano-skin] header[class*="_header"]:has([data-conversation-tabs]) {
-  display: flex !important;
-  align-items: center !important;
-  min-height: 0 !important;
-  padding: 10px 28px 10px 20px !important;
-  container-type: inline-size !important;
+/* Keep the native two rows in narrow conversation panes. */
+body[data-tivano-skin] [data-phase]:has(> header > [data-conversation-header-leading]):has(> header [data-conversation-tabs]) {
+  container: tv-conversation / inline-size;
 }
 
-body[data-tivano-skin] header[class*="_header"]:has([data-conversation-tabs]) > [class*="_titleRow"] {
-  display: contents !important;
-  container-type: normal !important;
-}
+@container tv-conversation (min-width: 800px) {
+  header:has(> [data-conversation-header-leading]):has([data-conversation-tabs]) {
+    display: flex;
+    align-items: center;
+    min-height: 0;
+    padding-bottom: 10px;
+    container-type: inline-size;
 
-body[data-tivano-skin] header[class*="_header"]:has([data-conversation-tabs]) [class*="_titleCluster"] {
-  order: 1 !important;
-  flex: 0 1 auto !important;
-  min-width: 0 !important;
-}
+    & [class*="_titleRow"], & [class*="_titleCluster"] {
+      display: contents;
+    }
 
-body[data-tivano-skin] header[class*="_header"]:has([data-conversation-tabs]) div:has(> [data-conversation-tabs]) {
-  order: 2 !important;
-  flex: 0 0 auto !important;
-  width: auto !important;
-  margin-top: -10px !important;
-  margin-left: 24px !important;
-  padding-left: 0 !important;
-  align-items: center !important;
-  /* The tab hit area extends 10px above its text; pull it back so the
-   * strip layout box matches the title line instead of growing the
-   * header. Overflow stays visible and clickable (header has no clip). */
-  margin-bottom: -19px !important;
-}
+    & nav[class*="_crumbs"] {
+      margin-inline-start: max(0px, calc(var(--dsh-frame-leading-clearance, 0px) - 20px));
+    }
 
-body[data-tivano-skin] header[class*="_header"]:has([data-conversation-tabs]) [class*="_headerUtilities"] {
-  order: 3 !important;
-  margin-left: auto !important;
-}
+    /* The host counts visible views from the strip width: 48 + 120 per view. */
+    & div:has(> [data-conversation-tabs]) {
+      flex: 1 0 288px;
+      width: auto;
+      margin: 0 16px;
+      padding: 0;
+      align-items: center;
+    }
 
-body[data-tivano-skin] header[class*="_header"]:has([data-conversation-tabs]) [class*="_headerCorner"] {
-  order: 4 !important;
+    & [data-conversation-tabs] > [role="tab"] {
+      min-height: 30px;
+      margin-block: 0;
+      padding-block: 7px;
+    }
+
+    & button[class*="_viewsMore"] { margin-top: 0; }
+    & [class*="_headerActions"], & [class*="_headerUtilities"], & [data-conversation-header-corner] {
+      order: 1;
+    }
+  }
 }
 
 /* ---------- composer: transparent glass card ---------- */
@@ -1191,43 +1177,6 @@ body[data-tivano-skin] [data-plugin-panel] [class*="_cardLink"]:focus-visible {
 
 body[data-tivano-skin] [data-plugin-panel] [class*="_cardLink"] {
   border-radius: 16px !important;
-}
-
-/* Plugin tabs sit on the title line, right of the title text, instead of
- * taking a line of their own. The host measures a clone of this header in
- * both resting and compact states and absolutely positions each part from
- * those boxes, so reordering the flex row here is enough: the resting box
- * puts the tabs beside the title, the compact box (excluded below) keeps
- * the host behaviour where the title is hidden and tabs lead the compact
- * bar. Intro keeps its own line via a full-width basis. Do not add padding
- * to the tab list itself: the host folds the header by measured height. */
-body[data-tivano-skin] [data-plugin-panel] [class*="_pageBarWithTabs"]:not([data-compact]) > [class*="_pageHead"] {
-  justify-content: flex-start !important;
-  align-items: center !important;
-}
-
-body[data-tivano-skin] [data-plugin-panel] [class*="_pageBarWithTabs"]:not([data-compact]) [class*="_pageHeading"] {
-  display: contents !important;
-}
-
-body[data-tivano-skin] [data-plugin-panel] [class*="_pageBarWithTabs"]:not([data-compact]) [data-plugin-header-part="title"] {
-  order: 1 !important;
-  flex: 0 1 auto !important;
-}
-
-body[data-tivano-skin] [data-plugin-panel] [class*="_pageBarWithTabs"]:not([data-compact]) [class*="_pageTabs"] {
-  order: 2 !important;
-  flex: 0 0 auto !important;
-}
-
-body[data-tivano-skin] [data-plugin-panel] [class*="_pageBarWithTabs"]:not([data-compact]) [data-plugin-header-part="toolbar"] {
-  order: 3 !important;
-  margin-left: auto !important;
-}
-
-body[data-tivano-skin] [data-plugin-panel] [class*="_pageBarWithTabs"]:not([data-compact]) [data-plugin-header-part="intro"] {
-  order: 4 !important;
-  flex: 1 0 100% !important;
 }
 
 /* third-party plugin pages mounted in the main slot (e.g. music box): match host button buttons */
