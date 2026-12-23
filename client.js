@@ -509,8 +509,7 @@ body[data-tivano-skin] [class*="_sidebarCol"] [data-row-key^="workspace:"] [clas
 }
 
 body[data-tivano-skin] [class*="_sidebarCol"] [data-row-key^="workspace:"] [class*="_chevron"] {
-  display: inline-flex !important;
-  order: 2;
+  display: none !important;
 }
 
 body[data-tivano-skin] [class*="_sidebarCol"] [data-row-key^="workspace:"] [class*="_rowActions"] {
