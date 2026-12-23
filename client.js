@@ -87,6 +87,7 @@ body[data-tivano-skin] {
   --tv-accent: ${ACCENTS[0].light};
   --tv-accent-soft: color-mix(in srgb, var(--tv-accent) 14%, transparent);
   --tv-link: color-mix(in srgb, var(--tv-accent) 50%, rgb(28 28 30));
+  --tv-accent-ink: var(--tv-link);
   --tv-accent-on: rgb(22 24 28);
   --tv-accent-fill: var(--tv-accent);
   --tv-accent-hover: color-mix(in srgb, var(--tv-accent) 88%, white);
@@ -121,6 +122,7 @@ body[data-tivano-skin][data-tivano-appearance="dark"] {
   --tv-accent: ${ACCENTS[0].dark};
   --tv-accent-soft: color-mix(in srgb, var(--tv-accent) 16%, transparent);
   --tv-link: var(--tv-accent);
+  --tv-accent-ink: var(--tv-accent);
   --tv-accent-on: rgb(22 24 28);
   --tv-accent-fill: var(--tv-accent);
   --tv-accent-hover: color-mix(in srgb, var(--tv-accent) 88%, white);
@@ -335,13 +337,14 @@ body[data-tivano-skin] [data-composer-card] {
   box-shadow: var(--tv-glass-composer-shadow) !important;
 }
 
-/* Text protection on clear glass (spec §2.5): a whisper of shadow so text
- * stays readable wherever the refracted backdrop gets bright. */
-body[data-tivano-skin] [data-composer-card] {
-  text-shadow: 0 0.5px 2px rgb(255 255 255 / 0.45);
+/* Over a wallpaper the pale glass was too thin to read against bright
+ * areas, so the composer gets a much denser ground there. The sidebar
+ * card intentionally stays translucent. */
+body[data-tivano-skin][data-tivano-wallpaper="on"] [data-composer-card] {
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.82), rgb(255 255 255 / 0.72)) !important;
 }
-body[data-tivano-skin][data-tivano-appearance="dark"] [data-composer-card] {
-  text-shadow: 0 0.5px 2px rgb(0 0 0 / 0.32);
+body[data-tivano-skin][data-tivano-wallpaper="on"][data-tivano-appearance="dark"] [data-composer-card] {
+  background: linear-gradient(180deg, rgb(23 23 23 / 0.88), rgb(23 23 23 / 0.80)) !important;
 }
 
 /* ---------- composer input line: slightly tighter ---------- */
@@ -663,7 +666,7 @@ body[data-tivano-skin] [class*="_sidebarCol"] [class*="_panelList"] > [class*="_
   background: var(--tv-accent-soft) !important;
 }
 body[data-tivano-skin] [class*="_sidebarCol"] [class*="_panelList"] > [class*="_panelEntry"][class*="_panelEntryActive"] [class*="_panelRow"] svg {
-  color: var(--tv-accent) !important;
+  color: var(--tv-accent-ink) !important;
 }
 body[data-tivano-skin] [class*="_sidebarCol"] [class*="_panelList"] > [class*="_panelEntry"][class*="_panelEntryActive"]:hover {
   background: color-mix(in srgb, var(--tv-accent) 20%, transparent) !important;
@@ -730,8 +733,8 @@ body[data-tivano-skin] .tv-ctx {
   background: var(--tv-card);
   box-shadow: var(--tv-card-shadow);
   color: var(--tv-ink);
-  font-size: 13px;
-  line-height: 18px;
+  font-size: 14px;
+  line-height: 20px;
 }
 
 body[data-tivano-skin] .tv-ctx button {
@@ -769,9 +772,9 @@ body[data-tivano-skin] .tvp {
 
 body[data-tivano-skin] .tvp-title {
   margin: 0 4px 2px;
-  font-size: 20px;
+  font-size: 16px;
   font-weight: 600;
-  line-height: 28px;
+  line-height: 24px;
   letter-spacing: -0.01em;
 }
 
@@ -1066,7 +1069,7 @@ body[data-tivano-skin] [data-shortcut-modal="settings"] > nav button[aria-curren
   color: var(--tv-ink) !important;
 }
 body[data-tivano-skin] [data-shortcut-modal="settings"] > nav button[aria-current="true"] [class*="_navIcon"] {
-  color: var(--tv-accent);
+  color: var(--tv-accent-ink);
 }
 
 body[data-tivano-skin] [data-shortcut-modal="settings"] > [class*="_header"] {
@@ -1096,8 +1099,8 @@ body[data-tivano-skin] [data-shortcut-modal="settings"] > [class*="_options"] {
   scrollbar-width: thin;
 }
 body[data-tivano-skin] [data-shortcut-modal="settings"] [class*="_options"] h2 {
-  font-size: 20px !important;
-  line-height: 28px !important;
+  font-size: 16px !important;
+  line-height: 24px !important;
   font-weight: 600 !important;
   letter-spacing: -0.01em;
 }
@@ -1215,7 +1218,7 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-root button.dmp-icon-btn:hover:n
 
 body[data-tivano-skin] [data-plugin-panel] .dmp-root button.dmp-icon-btn.is-active {
   background: var(--tv-accent-soft) !important;
-  color: var(--tv-accent) !important;
+  color: var(--tv-accent-ink) !important;
 }
 
 body[data-tivano-skin] [data-plugin-panel] .dmp-root button.dmp-icon-btn.is-danger:hover:not(:disabled) {
@@ -1229,7 +1232,7 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-root .dmp-player button.dmp-icon
 
 body[data-tivano-skin] [data-plugin-panel] .dmp-root .dmp-player button.dmp-icon-btn.is-active {
   background: var(--tv-accent-soft) !important;
-  color: var(--tv-accent) !important;
+  color: var(--tv-accent-ink) !important;
 }
 
 body[data-tivano-skin] [data-plugin-panel] .dmp-root button.dmp-play-big {
@@ -1391,7 +1394,7 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
       }
       const start = performance.now()
       const tick = now => {
-        const t = Math.min(1, (now - start) / 460)
+        const t = Math.min(1, (now - start) / 250)
         const pose = folderMix(from, target, folderEase(t))
         folderDraw(svg, pose)
         svg.__tvFolderPose = pose
@@ -1760,13 +1763,13 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
       document.addEventListener('keydown', onKey, true)
       window.addEventListener('blur', onDismiss)
       window.addEventListener('scroll', onDismiss, true)
-      window.addEventListener('resize', () => { hidePanelMenu() })
+      window.addEventListener('resize', onDismiss)
       panelMenuCleanup = () => {
         document.removeEventListener('pointerdown', onDown, true)
         document.removeEventListener('keydown', onKey, true)
         window.removeEventListener('blur', onDismiss)
         window.removeEventListener('scroll', onDismiss, true)
-      window.removeEventListener('resize', hidePanelMenu)
+      window.removeEventListener('resize', onDismiss)
       }
     }
 
@@ -2059,15 +2062,14 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
         const candidate = Object.assign({}, settings, next)
         const changesWallpaper = 'wallpaper' in next
         try {
+          // Write the NEW values, not the previous settings: writing the old
+          // object first and only patching the wallpaper branch afterwards
+          // lost every non-wallpaper change on restart. Preview writes nothing.
           if (!preview) {
-            const { legacyWallpaper, ...rest } = settings
+            const { legacyWallpaper, ...rest } = candidate
             if (!changesWallpaper) writeSettings(rest)
           }
           if (changesWallpaper) saveWallpaper(candidate.wallpaper, !preview)
-          if (changesWallpaper && !preview) {
-            const { legacyWallpaper, ...rest } = settings
-            writeSettings({ ...rest, wallpaper: candidate.wallpaper })
-          }
         } catch (err) {
           // Preserve the previously displayed preview if either store refuses the change.
           saveError(err)
@@ -2260,6 +2262,15 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
       syncFolderIcons()
       const folderObserver = new MutationObserver(records => {
         for (const record of records) {
+          // Fast skip: most mutations are conversation streaming, which never
+          // contains a workspace row. Skip only when neither the target nor
+          // any added node is a workspace row, so a sidebar that mounts
+          // later under <body> is still picked up.
+          const target = record.target
+          const addedHasWorkspace = record.addedNodes ? Array.from(record.addedNodes).some(node =>
+            node.nodeType === 1 && (node.matches?.('[data-row-key^="workspace:"]') || node.querySelector?.('[data-row-key^="workspace:"]'))) : false
+          if (target.nodeType === 1 && record.type === 'childList' &&
+            target.closest?.('[data-conversation-content]') && !target.closest?.('[class*="_sidebarCol"]') && !addedHasWorkspace) continue
           if (record.type === 'attributes') {
             if (record.attributeName === 'aria-expanded' && record.target.matches?.('[data-row-key^="workspace:"]')) {
               scheduleFolderIcons()
@@ -2267,7 +2278,8 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
             }
             continue
           }
-          if (record.target.nodeType === 1 && record.target.closest?.('[data-row-key^="workspace:"]')) {
+          if (target.nodeType === 1 && record.type === 'childList' && !addedHasWorkspace && !(target.closest?.('[class*="_sidebarCol"]') || target.closest?.('[data-row-key^="workspace:"]'))) continue
+          if (target.nodeType === 1 && target.closest?.('[data-row-key^="workspace:"]')) {
             scheduleFolderIcons()
             return
           }
@@ -2302,6 +2314,19 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
       }
       const layout = new MutationObserver(records => {
         for (const record of records) {
+          // Fast skip whole streaming batches inside the conversation area:
+          // they cannot contain the sidebar, composer or panel list.
+          const inConv = record.target.nodeType === 1 &&
+            record.target.closest?.('[data-conversation-content]') &&
+            !record.target.closest?.('[class*="_sidebarCol"]') &&
+            !record.target.closest?.('[data-composer-card], [data-composer-dock]')
+          if (inConv) {
+            const added = record.addedNodes ? Array.from(record.addedNodes) : []
+            const removed = record.removedNodes ? Array.from(record.removedNodes) : []
+            const touchesWatched = [...added, ...removed].some(node =>
+              node.nodeType === 1 && (node.matches?.(sidebar + ', ' + composer) || node.querySelector?.(sidebar + ', ' + composer)))
+            if (!touchesWatched) continue
+          }
           if (record.type === 'attributes') {
             if (record.attributeName === 'data-conversation-session') layoutDirty |= 1
             else if (record.target.closest(panels)) layoutDirty |= 2
