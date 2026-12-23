@@ -321,22 +321,22 @@ body[data-tivano-skin] [class*="_centerCol"] header[class*="_header"] button[cla
   line-height: 24px !important;
 }
 
-/* View tabs (Chat / Context) sit on the title line, right of the title
- * text, instead of a strip of their own below. The host header is a grid:
- * leading slot, then (in column 2, row 1) the title row, then the tab
- * strip spanning both columns on row 2. The tab strip and its tablist are
- * the only reliable markers (`[data-conversation-tabs]` sits on the
- * tablist inside the strip), so key off those instead of class-name
- * substrings, which collide with unrelated classes in this page.
- * Merge the two rows into one flex row: title row first, tab strip next;
- * the title cluster is flexible and clips long titles, so it gives the
- * strip its room. Losing the leading column: the title row keeps its
- * left offset (frame clearance padding), so its content still starts
- * where the old second column did; only the leading slot goes.
- * The title row is an inline-size container its occupants shed text
- * against; move that container to the header, whose width tracks the
- * same row. */
-body[data-tivano-skin] [class*="_centerCol"] header[class*="_header"]:has([data-conversation-tabs]) {
+/* View tabs (Chat / Context) sit right of the title text, on the title
+ * line, instead of a strip of their own below. The host header is a grid:
+ * leading slot, then the title row (title cluster, utilities, corner),
+ * then the tab strip spanning both columns on the second row. The
+ * tablist inside the strip carries the conversation-tabs data attribute; the strip
+ * itself has no such attribute, so select it as the element wrapping
+ * that tablist. Class-name substrings in this page collide with
+ * unrelated classes, so key off the attribute instead.
+ * Turn the header into a flex row and flatten the title row
+ * (display: contents): title cluster first, tab strip right after it,
+ * utilities and corner last, with the utilities taking the auto margin
+ * so they stay at the right edge. The cluster shrinks and clips long
+ * titles instead of pushing the strip out. The title row is also the
+ * inline-size container its occupants shed text against; move that
+ * container to the header, whose width tracks the same row. */
+body[data-tivano-skin] header[class*="_header"]:has([data-conversation-tabs]) {
   display: flex !important;
   align-items: center !important;
   min-height: 0 !important;
@@ -344,14 +344,18 @@ body[data-tivano-skin] [class*="_centerCol"] header[class*="_header"]:has([data-
   container-type: inline-size !important;
 }
 
-body[data-tivano-skin] [class*="_centerCol"] header[class*="_header"]:has([data-conversation-tabs]) > [class*="_titleRow"] {
-  order: 1 !important;
-  flex: 1 1 auto !important;
-  min-width: 0 !important;
+body[data-tivano-skin] header[class*="_header"]:has([data-conversation-tabs]) > [class*="_titleRow"] {
+  display: contents !important;
   container-type: normal !important;
 }
 
-body[data-tivano-skin] [class*="_centerCol"] header[class*="_header"]:has([data-conversation-tabs]) > [data-conversation-tabs] {
+body[data-tivano-skin] header[class*="_header"]:has([data-conversation-tabs]) [class*="_titleCluster"] {
+  order: 1 !important;
+  flex: 0 1 auto !important;
+  min-width: 0 !important;
+}
+
+body[data-tivano-skin] header[class*="_header"]:has([data-conversation-tabs]) div:has(> [data-conversation-tabs]) {
   order: 2 !important;
   flex: 0 0 auto !important;
   width: auto !important;
@@ -360,12 +364,17 @@ body[data-tivano-skin] [class*="_centerCol"] header[class*="_header"]:has([data-
   padding-left: 0 !important;
   align-items: center !important;
   /* The tab hit area extends 10px above its text; pull it back so the
-   * strip's layout box matches the title line instead of growing the
+   * strip layout box matches the title line instead of growing the
    * header. Overflow stays visible and clickable (header has no clip). */
   margin-bottom: -19px !important;
 }
 
-body[data-tivano-skin] [class*="_centerCol"] header[class*="_header"]:has([data-conversation-tabs]) > [class*="_headerCorner"] {
+body[data-tivano-skin] header[class*="_header"]:has([data-conversation-tabs]) [class*="_headerUtilities"] {
+  order: 3 !important;
+  margin-left: auto !important;
+}
+
+body[data-tivano-skin] header[class*="_header"]:has([data-conversation-tabs]) [class*="_headerCorner"] {
   order: 4 !important;
 }
 
