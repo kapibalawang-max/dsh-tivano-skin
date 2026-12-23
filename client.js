@@ -321,6 +321,58 @@ body[data-tivano-skin] [class*="_centerCol"] header[class*="_header"] button[cla
   line-height: 24px !important;
 }
 
+/* View tabs (Chat / Context) sit on the title line, right of the title
+ * text, instead of a strip of their own below. The header is a grid:
+ * title row in column 2 on the first row, tab strip spanning the full
+ * width on the second row, right-side utilities inside the title row.
+ * Merge the two rows into one by turning the header into a flex row:
+ * title row first, tab strip next, utilities and corner last. The
+ * title cluster is flexible and clips long titles, so it gives the
+ * strip its room. Losing the leading column: the title row keeps its
+ * left offset (frame clearance padding), so its content still starts
+ * where the old second column did; only the leading slot itself goes.
+ * The title row is also the inline-size container its occupants shed
+ * text against; move that container to the header, whose width tracks
+ * the same row. */
+body[data-tivano-skin] [class*="_centerCol"] header[class*="_header"]:has(> [class*="_tabs"]) {
+  display: flex !important;
+  align-items: center !important;
+  min-height: 0 !important;
+  padding: 10px 28px 10px 20px !important;
+  container-type: inline-size !important;
+}
+
+body[data-tivano-skin] [class*="_centerCol"] header[class*="_header"]:has(> [class*="_tabs"]) > [class*="_titleRow"] {
+  order: 1 !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  container-type: normal !important;
+}
+
+body[data-tivano-skin] [class*="_centerCol"] header[class*="_header"]:has(> [class*="_tabs"]) > [class*="_tabs"] {
+  order: 2 !important;
+  flex: 0 0 auto !important;
+  width: auto !important;
+  margin-top: -10px !important;
+  margin-left: 24px !important;
+  padding-left: 0 !important;
+  align-items: center !important;
+  /* The tab hit area extends 10px above its text; pull it back so the
+   * strip's layout box matches the title line instead of growing the
+   * header. Overflow stays visible and clickable (header has no clip),
+   * and z-index keeps the tabs above the title row's fade zone. */
+  margin-bottom: -19px !important;
+}
+
+body[data-tivano-skin] [class*="_centerCol"] header[class*="_header"]:has(> [class*="_tabs"]) > [class*="_headerCorner"] {
+  order: 4 !important;
+}
+
+body[data-tivano-skin] [class*="_centerCol"] header[class*="_header"]:has(> [class*="_tabs"]) > [class*="_tabs"] [class*="_tab"] {
+  /* Keep the host hit area; the strip's own negative top margin above
+   * already cancels the 10px the tab extends over its text line. */
+}
+
 /* ---------- composer: transparent glass card ---------- */
 body[data-tivano-skin] [data-composer-seat] {
   background: transparent !important;
