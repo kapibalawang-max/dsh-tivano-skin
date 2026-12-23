@@ -379,7 +379,13 @@ body[data-tivano-skin] [data-composer-card] {
   backdrop-filter: blur(20px) saturate(1.5) brightness(1.02) !important;
   border: 0 !important;
   border-radius: 26px !important;
-  box-shadow: var(--tv-glass-composer-shadow) !important;
+  box-shadow: none !important;
+}
+
+body[data-tivano-skin] [data-composer-card]:focus-within {
+  border-color: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
 }
 
 /* Over a wallpaper the pale glass was too thin to read against bright
@@ -413,18 +419,7 @@ body[data-tivano-skin] [data-composer-card] [class*="_placeholder"] {
 
 /* ---------- composer bottom row: compact controls ---------- */
 body[data-tivano-skin] [data-composer-card]::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  padding: 0.5px;
-  border-radius: inherit;
-  background: linear-gradient(180deg, var(--tv-glass-rim-top), var(--tv-glass-rim-mid) 38%, var(--tv-glass-rim-bottom));
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  mask-composite: exclude;
-  pointer-events: none;
+  display: none !important;
 }
 
 body[data-tivano-skin] [data-composer-card]::after {
