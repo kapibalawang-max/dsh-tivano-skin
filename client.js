@@ -326,7 +326,7 @@ body[data-tivano-skin] [data-phase]:has(> header > [data-conversation-header-lea
   container: tv-conversation / inline-size;
 }
 
-@container tv-conversation (min-width: 800px) {
+@container tv-conversation (min-width: 720px) {
   header:has(> [data-conversation-header-leading]):has([data-conversation-tabs]) {
     display: flex;
     align-items: center;
@@ -334,19 +334,21 @@ body[data-tivano-skin] [data-phase]:has(> header > [data-conversation-header-lea
     padding-bottom: 10px;
     container-type: inline-size;
 
-    & [class*="_titleRow"], & [class*="_titleCluster"] {
+    & [class*="_titleRow"] {
       display: contents;
     }
 
-    & nav[class*="_crumbs"] {
-      margin-inline-start: max(0px, calc(var(--dsh-frame-leading-clearance, 0px) - 20px));
+    /* Keep the title and preset together, before the view switcher. */
+    & [class*="_titleCluster"] {
+      flex: 0 1 auto;
+      margin-inline-start: max(-4px, calc(var(--dsh-frame-leading-clearance, 0px) - 24px));
     }
 
     /* The host counts visible views from the strip width: 48 + 120 per view. */
     & div:has(> [data-conversation-tabs]) {
       flex: 1 0 288px;
       width: auto;
-      margin: 0 16px;
+      margin: 0 16px 0 32px;
       padding: 0;
       align-items: center;
     }
@@ -358,7 +360,7 @@ body[data-tivano-skin] [data-phase]:has(> header > [data-conversation-header-lea
     }
 
     & button[class*="_viewsMore"] { margin-top: 0; }
-    & [class*="_headerActions"], & [class*="_headerUtilities"], & [data-conversation-header-corner] {
+    & [class*="_headerUtilities"], & [data-conversation-header-corner] {
       order: 1;
     }
   }
