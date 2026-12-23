@@ -1136,6 +1136,43 @@ body[data-tivano-skin] [data-plugin-panel] [class*="_cardLink"] {
   border-radius: 16px !important;
 }
 
+/* Plugin tabs sit on the title line, right of the title text, instead of
+ * taking a line of their own. The host measures a clone of this header in
+ * both resting and compact states and absolutely positions each part from
+ * those boxes, so reordering the flex row here is enough: the resting box
+ * puts the tabs beside the title, the compact box (excluded below) keeps
+ * the host behaviour where the title is hidden and tabs lead the compact
+ * bar. Intro keeps its own line via a full-width basis. Do not add padding
+ * to the tab list itself: the host folds the header by measured height. */
+body[data-tivano-skin] [data-plugin-panel] [class*="_pageBarWithTabs"]:not([data-compact]) > [class*="_pageHead"] {
+  justify-content: flex-start !important;
+  align-items: center !important;
+}
+
+body[data-tivano-skin] [data-plugin-panel] [class*="_pageBarWithTabs"]:not([data-compact]) [class*="_pageHeading"] {
+  display: contents !important;
+}
+
+body[data-tivano-skin] [data-plugin-panel] [class*="_pageBarWithTabs"]:not([data-compact]) [data-plugin-header-part="title"] {
+  order: 1 !important;
+  flex: 0 1 auto !important;
+}
+
+body[data-tivano-skin] [data-plugin-panel] [class*="_pageBarWithTabs"]:not([data-compact]) [class*="_pageTabs"] {
+  order: 2 !important;
+  flex: 0 0 auto !important;
+}
+
+body[data-tivano-skin] [data-plugin-panel] [class*="_pageBarWithTabs"]:not([data-compact]) [data-plugin-header-part="toolbar"] {
+  order: 3 !important;
+  margin-left: auto !important;
+}
+
+body[data-tivano-skin] [data-plugin-panel] [class*="_pageBarWithTabs"]:not([data-compact]) [data-plugin-header-part="intro"] {
+  order: 4 !important;
+  flex: 1 0 100% !important;
+}
+
 /* third-party plugin pages mounted in the main slot (e.g. music box): match host button buttons */
 body[data-tivano-skin] [data-plugin-panel] :is(.dmp-root, .dmp-modal-backdrop) button[class*="dmp-"] {
   border-radius: 8px !important;
