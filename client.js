@@ -6,7 +6,7 @@ window.__ModuleLoader__.load({
     const ATTR = 'data-tivano-skin'
     const STORE_KEY = 'dsh-tivano-skin:settings'
     const WALLPAPER_KEY = 'dsh-tivano-skin:wallpaper'
-    const DEFAULTS = { transparency: 0, appearance: 'system', accent: 'system', wallpaper: '', weather: true, nav: true, width: 'default', motion: 'on' }
+    const DEFAULTS = { transparency: 0, appearance: 'system', accent: 'system', wallpaper: '', weather: true, nav: true, width: 'default', motion: 'on', fontSize: 14, caret: 'default' }
     const ACCENTS = [
       { id: 'system', name: '默认绿', light: 'rgb(106 170 82)', dark: 'rgb(135 181 89)' },
       { id: 'breeze', name: '牛油果', light: 'rgb(123 165 143)', dark: 'rgb(123 165 143)' },
@@ -26,6 +26,16 @@ window.__ModuleLoader__.load({
     let weatherTimer = null
     let skinMounted = false
     let wallpaperAttempt = 0
+    let caretMode = 'default'
+    let caretResync = null
+
+    function clampFontSize(value) {
+      const raw = typeof value === 'string' ? value.trim() : value
+      if (raw === '' || raw === null || raw === undefined) return 14
+      const px = Math.round(Number(raw))
+      if (!Number.isFinite(px)) return 14
+      return Math.min(18, Math.max(12, px))
+    }
 
     function loadSettings() {
       try {
@@ -46,6 +56,8 @@ window.__ModuleLoader__.load({
         if (merged.nav !== false) merged.nav = true
         // Older settings stored the motion switch as a boolean.
         merged.motion = merged.motion === false || merged.motion === 'off' ? 'off' : 'on'
+        merged.fontSize = clampFontSize(merged.fontSize)
+        if (!['default', 'move', 'typing'].includes(merged.caret)) merged.caret = 'default'
         return merged
       } catch {
         return { ...DEFAULTS }
@@ -1004,6 +1016,7 @@ body[data-tivano-skin] .tvp-range::-moz-range-thumb {
   background: #fff;
   box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.14), 0 1px 3px rgb(0 0 0 / 0.18);
 }
+body[data-tivano-skin] .tvp-range-short { width: 140px; }
 body[data-tivano-skin] .tvp-value {
   min-width: 40px;
   text-align: right;
@@ -1406,6 +1419,55 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
     backdrop-filter: none !important;
   }
 }
+
+/* 光标动效：隐藏系统插入符，自己画一根并滑动到新位置；颜色跟强调色。
+   只有脚本真画出一根之后才写按掉标记，所以画不出来时系统光标还在。 */
+[data-composer-input][data-tv-caret],
+[data-composer-seat] textarea[data-tv-caret] {
+  caret-color: transparent;
+}
+
+[data-tv-caret-host] {
+  position: relative;
+}
+
+[data-tv-caret-layer][data-tv-caret-layer] {
+  position: absolute;
+  top: 0;
+  left: 0;
+  grid-area: auto;
+  box-sizing: content-box;
+  width: 2.5px;
+  min-width: 0;
+  max-width: none;
+  min-height: 0;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  visibility: hidden;
+  pointer-events: none;
+  background: var(--tv-accent-fill, var(--tv-accent));
+  border-radius: 999px;
+  transition: transform 80ms ease;
+  animation: tv-caret-blink 1s step-end infinite;
+}
+
+[data-tv-caret-layer][data-tv-caret-layer][data-tv-caret-visible] {
+  visibility: visible;
+}
+
+@keyframes tv-caret-blink {
+  50% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-tv-caret-layer][data-tv-caret-layer] {
+    transition: none;
+    animation: none;
+  }
+}
+
 `
 
 
@@ -2013,6 +2075,12 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
       setAttr('data-tivano-nav', settings.nav === false ? 'off' : 'on')
       setAttr('data-tivano-width', settings.width === 'full' ? 'full' : 'default')
       setAttr('data-tivano-motion', settings.motion)
+      setAttr('data-tivano-font', String(clampFontSize(settings.fontSize)))
+      caretMode = ['move', 'typing'].includes(settings.caret) ? settings.caret : 'default'
+      caretResync?.()
+      fontFactor = clampFontSize(settings.fontSize) / 14
+      if (body.style.getPropertyValue('--tv-font-factor') !== String(fontFactor)) body.style.setProperty('--tv-font-factor', String(fontFactor))
+      syncFont()
       const transparency = Math.max(0, Math.min(100, Number(settings.transparency) || 0))
       const alpha = String(1 - transparency / 100)
       if (body.style.getPropertyValue('--tv-window-alpha') !== alpha) body.style.setProperty('--tv-window-alpha', alpha)
@@ -2149,7 +2217,7 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
         if ('motion' in next) syncMotion()
         if ('weather' in next) ensureWeather()
         setState(settings)
-        if ('appearance' in next || 'accent' in next || 'transparency' in next || 'nav' in next || 'width' in next || 'wallpaper' in next || 'motion' in next || preview) applyAll()
+        if ('appearance' in next || 'accent' in next || 'transparency' in next || 'nav' in next || 'width' in next || 'wallpaper' in next || 'motion' in next || 'fontSize' in next || 'caret' in next || preview) applyAll()
       }
       const pickWallpaper = async file => {
         const selection = ++selectionRef.current
@@ -2186,6 +2254,7 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
         await pickWallpaper(file)
       }
       const transparency = Math.max(0, Math.min(100, Number(state.transparency) || 0))
+      const fontSize = clampFontSize(state.fontSize)
       const check = h('svg', { viewBox: '0 0 20 20', fill: 'none', 'aria-hidden': 'true' },
         h('path', { d: 'M4.5 10.5l3.6 3.6 7.4-8', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }))
       const seg = (label, options, value, onPick) => h('div', { className: 'tvp-seg', role: 'group', 'aria-label': label },
@@ -2230,7 +2299,20 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
             h('div', { className: 'tvp-label' },
               h('span', { className: 'tvp-name' }, '对话区宽度'),
               h('span', { className: 'tvp-desc' }, '全宽时左右各留 20 像素')),
-            seg('对话区宽度', [['default', '默认'], ['full', '全宽']], state.width === 'full' ? 'full' : 'default', id => patch({ width: id })))),
+            seg('对话区宽度', [['default', '默认'], ['full', '全宽']], state.width === 'full' ? 'full' : 'default', id => patch({ width: id }))),
+          h('div', { className: 'tvp-row' },
+            h('div', { className: 'tvp-label' },
+              h('span', { className: 'tvp-name' }, '界面字号'),
+              h('span', { className: 'tvp-desc' }, '侧栏、菜单与设置页的字号，对话正文不变')),
+            h('div', { className: 'tvp-range-wrap' },
+              h('input', {
+                type: 'range', min: 12, max: 18, step: 1, value: fontSize,
+                className: 'tvp-range tvp-range-short', 'aria-label': '界面字号',
+                style: { '--tvp-pct': ((fontSize - 12) / 6 * 100) + '%' },
+                onInput: event => patch({ fontSize: clampFontSize(event.target.value) }),
+              }),
+              h('span', { className: 'tvp-value' }, fontSize + 'px')))),
+
         h('section', { className: 'tvp-card' },
           h('h3', { className: 'tvp-section-title' }, '外观与强调色'),
           h('div', { className: 'tvp-row' },
@@ -2277,6 +2359,12 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
               h('span', { className: 'tvp-name' }, '界面动效'),
               h('span', { className: 'tvp-desc' }, '切换页面时内容淡入')),
             seg('界面动效', [['on', '开启'], ['off', '关闭']], state.motion, id => patch({ motion: id })))),
+          h('div', { className: 'tvp-row' },
+            h('div', { className: 'tvp-label' },
+              h('span', { className: 'tvp-name' }, '光标动效'),
+              h('span', { className: 'tvp-desc' }, '输入光标滑到新位置，而不是直接跳过去')),
+            seg('光标动效', [['default', '默认'], ['move', '移动时'], ['typing', '无论何时']], state.caret === 'typing' ? 'typing' : state.caret === 'move' ? 'move' : 'default', id => patch({ caret: id }))),
+
         h('section', { className: 'tvp-card' },
           h('h3', { className: 'tvp-section-title' }, '天气窗'),
           h('div', { className: 'tvp-row' },
@@ -2284,6 +2372,604 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
               h('span', { className: 'tvp-name' }, '侧栏天气窗'),
               h('span', { className: 'tvp-desc' }, '等你回复时起风，完成时放晴，失败时下雨')),
             seg('天气窗', [['on', '舷窗'], ['off', '关闭']], state.weather ? 'on' : 'off', id => patch({ weather: id === 'on' })))))
+    }
+
+    /** 把一条内联属性还原成元素自己的原值。 */
+    function restoreProperty(el, name, origin) {
+      if (origin.value === '') el.style.removeProperty(name)
+      else el.style.setProperty(name, origin.value, origin.priority)
+    }
+
+    /** 按下标取当前元素的内联原值。 */
+    function inlineOrigin(el, name) {
+      return {
+        value: el.style.getPropertyValue(name),
+        priority: el.style.getPropertyPriority(name),
+      }
+    }
+
+    /** 元素里有没有自己的文字（子元素里的不算）。 */
+    function hasDirectText(el) {
+      for (const node of el.childNodes) {
+        if (node.nodeType === 3 && node.nodeValue !== null && node.nodeValue.trim() !== '') return true
+      }
+      return false
+    }
+
+    function installCaretMotion(readMode) {
+      /** 每个可编辑面一份自绘状态。同屏只有一个面拿着焦点，通常只有一项。 */
+      const layerMap = new Map()
+      let syncQueued = false
+      let frameHandle = 0
+      // 卸载之后一律不做：帧回调与聚焦定时器都可能还在路上，跑完会重建出那根、重新挂上观察者，
+      // 而按掉系统光标的标记已经在卸载时摘掉了，那一瞬读者没有光标
+      let disposed = false
+      // 这一帧里来过一次输入。move 档靠它把打字和显式移动分开
+      let typedThisFrame = false
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+      // 上一次移动光标的是 End 键：软换行处的同一个偏移有两个位置，Chromium 在 End 之后画在行尾
+      let endKeyed = false
+
+      /** 排一帧同步。同一帧里来多少次触发都只跑一次。 */
+      const queueSync = () => {
+        if (disposed || syncQueued) return
+        syncQueued = true
+        frameHandle = requestAnimationFrame(() => {
+          frameHandle = 0
+          syncQueued = false
+          if (disposed) return
+          const typing = typedThisFrame
+          typedThisFrame = false
+          sync(typing)
+        })
+      }
+      const markTyped = () => { typedThisFrame = true; endKeyed = false }
+      const noteKey = event => {
+        if (event.key === 'Shift' || event.key === 'Control' || event.key === 'Meta' || event.key === 'Alt') return
+        endKeyed = event.key === 'End' && !event.shiftKey
+      }
+      const clearEndKey = () => { endKeyed = false }
+      /** 纯文本面自己滚了一下：自绘的那根不在它里面，得重新量。scroll 不冒泡，所以是捕获阶段。 */
+      const followPlainScroll = event => {
+        const scrolled = event.target
+        if (!(scrolled instanceof HTMLTextAreaElement) || !layerMap.has(scrolled)) return
+        queueSync()
+      }
+      // 可编辑面的内容、可编辑性或者身份变了。selectionchange 覆盖不了这些静默变化：
+      // 清空草稿如果没顺带动选区，浏览器一个事件都不发；切会话时 contenteditable 会短暂变成 false
+      const contentObserver = new MutationObserver(() => {
+        if (readMode() === 'default') return
+        queueSync()
+      })
+      const observeComposer = input => {
+        contentObserver.observe(input, {
+          childList: true,
+          subtree: true,
+          characterData: true,
+          attributes: true,
+          attributeFilter: ['contenteditable', 'data-composer-input', CHIP_SELECTED_ATTRIBUTE],
+        })
+      }
+      /** 焦点在这个面上、却还没有自绘的那根——切会话留下的空窗就是它。 */
+      const needsTakeover = () => {
+        const active = document.activeElement
+        if (!(active instanceof HTMLElement) || caretSurfaceOf(active) === null) return false
+        return !active.hasAttribute(CARET_ATTRIBUTE)
+      }
+      /** 焦点换了之后再补看一次：中间隔着几帧，浏览器迁移选区是静默的。 */
+      const syncAfterFocusChange = () => {
+        queueSync()
+        window.setTimeout(() => {
+          if (needsTakeover()) queueSync()
+        }, CARET_FOCUS_SETTLE_MS)
+      }
+      const hide = layer => {
+        layer.caret.removeAttribute(CARET_VISIBLE_ATTRIBUTE)
+        layer.visible = false
+      }
+      /** 把一个面的自绘状态整个撤掉：那一根、按掉标记、以及替它补过的定位上下文。 */
+      const release = (input, layer) => {
+        window.clearTimeout(layer.willChangeTimer)
+        layer.willChangeTimer = 0
+        layer.caret.remove()
+        input.removeAttribute(CARET_ATTRIBUTE)
+        if (layer.markedHost) layer.host.removeAttribute(CARET_HOST_ATTRIBUTE)
+      }
+      /** 这个可编辑面上的自绘插入符；没有就建一根。 */
+      const layerFor = input => {
+        const host = input.parentElement
+        if (host === null) return null
+        const existing = layerMap.get(input)
+        if (existing !== undefined && existing.host === host) {
+          // React 重渲染会把挂上去的那根一起摘掉，重新挂回去，并当作刚出现重新就位
+          if (existing.caret.isConnected) return existing
+          host.appendChild(existing.caret)
+          existing.visible = false
+          return existing
+        }
+        if (existing !== undefined) {
+          release(input, existing)
+          layerMap.delete(input)
+        }
+        // 自绘那根按容器的内边距盒定位，容器必须是定位上下文。display: contents 的容器自己没有盒子，
+        // 补了也没用：宁可不动手，让系统插入符留在原地
+        const hostStyle = getComputedStyle(host)
+        if (hostStyle.display === 'contents') return null
+        const markedHost = hostStyle.position === 'static'
+        if (markedHost) host.setAttribute(CARET_HOST_ATTRIBUTE, '')
+        const caret = document.createElement('div')
+        caret.setAttribute(CARET_LAYER_ATTRIBUTE, '')
+        host.appendChild(caret)
+        if (input.isContentEditable) observeComposer(input)
+        const layer = { caret, visible: false, host, markedHost, willChangeTimer: 0 }
+        layerMap.set(input, layer)
+        return layer
+      }
+      /**
+       * 只在过渡真的会跑的那一段把这一层提成合成层，过完就撤。
+       * 常驻的 will-change 会让它变成常驻合成层，落在非整数偏移上时被合成器重采样，边缘反而更糊。
+       */
+      const armWillChange = layer => {
+        window.clearTimeout(layer.willChangeTimer)
+        layer.caret.style.willChange = 'transform'
+        layer.willChangeTimer = window.setTimeout(() => {
+          layer.willChangeTimer = 0
+          layer.caret.style.willChange = ''
+        }, CARET_TRAVEL_MS + 20)
+      }
+      /** 把自绘的光标放到这个视口矩形上。paused 为真时这一帧不播位移过渡。 */
+      const draw = (layer, box, paused) => {
+        const hostRect = layer.host.getBoundingClientRect()
+        const left = snapToDevicePixel(box.left) - (hostRect.left + layer.host.clientLeft - layer.host.scrollLeft)
+        const top = snapToDevicePixel(box.top) - (hostRect.top + layer.host.clientTop - layer.host.scrollTop)
+        const width = snapToDevicePixel(box.width ?? CARET_BASE_WIDTH_PX)
+        const height = snapToDevicePixel(box.height)
+        const fresh = !layer.visible
+        const instant = fresh || paused
+        if (instant) layer.caret.style.transitionProperty = 'none'
+        layer.caret.style.transform = 'translate(' + left + 'px, ' + top + 'px)'
+        layer.caret.style.width = width + 'px'
+        layer.caret.style.height = height + 'px'
+        if (!instant && !reducedMotion.matches) armWillChange(layer)
+        if (instant) {
+          requestAnimationFrame(() => {
+            layer.caret.style.transitionProperty = ''
+          })
+        }
+        if (fresh) {
+          layer.visible = true
+          layer.caret.setAttribute(CARET_VISIBLE_ATTRIBUTE, '')
+        }
+        // 每移动一次都让闪烁从头开始：赶上灭的那半周期，读者会以为光标没跟上来。
+        // 只认闪烁那一条——把位移过渡也拉回起点的话，连续打字会变成一格一格地卡
+        for (const animation of layer.caret.getAnimations()) {
+          if (animation instanceof CSSAnimation && animation.animationName === CARET_BLINK_NAME) {
+            animation.currentTime = 0
+          }
+        }
+      }
+      /** 这一帧的光标归谁。typing 表示这一帧里来过一次输入。 */
+      const sync = typing => {
+        const mode = readMode()
+        // 关是彻底的：自绘的那根和按掉标记一起撤掉，系统插入符回来
+        if (mode === 'default') {
+          for (const [input, layer] of layerMap) release(input, layer)
+          layerMap.clear()
+          return
+        }
+        const selection = document.getSelection()
+        const active = document.activeElement
+        const focused = active instanceof HTMLElement ? active : null
+        const surfaceKind = focused === null ? null : caretSurfaceOf(focused)
+        // 焦点落在富文本面上就先盯住它，哪怕此刻还不可编辑：contenteditable 短暂变 false 时，
+        // 只有盯着属性才等得到它变回来那一下
+        if (surfaceKind === 'rich' && focused !== null) observeComposer(focused)
+        let caretSurface = null
+        let caretRange = null
+        if (surfaceKind === 'rich' && focused !== null && focused.isContentEditable
+          && selection !== null && selection.isCollapsed && selection.rangeCount > 0) {
+          const candidate = selection.getRangeAt(0)
+          if (focused.contains(candidate.startContainer)) {
+            caretSurface = focused
+            caretRange = candidate
+          }
+        }
+        if (surfaceKind === 'plain' && focused instanceof HTMLTextAreaElement
+          && focused.selectionStart === focused.selectionEnd) {
+          caretSurface = focused
+        }
+        // 命令 chip 被选中时宿主把系统插入符按掉了：那一下不是光标，自绘的那根也藏起来
+        if (caretSurface !== null && caretSurface.hasAttribute(CHIP_SELECTED_ATTRIBUTE)) {
+          caretSurface = null
+          caretRange = null
+        }
+        for (const [input, layer] of layerMap) {
+          // 切会话会把整个输入区换掉：跟着它走的那根一并撤掉
+          if (!input.isConnected) {
+            release(input, layer)
+            layerMap.delete(input)
+            continue
+          }
+          if (input === caretSurface) continue
+          hide(layer)
+          input.removeAttribute(CARET_ATTRIBUTE)
+        }
+        if (caretSurface === null) return
+        const layer = layerFor(caretSurface)
+        if (layer === null) return
+        let measured = null
+        if (caretSurface instanceof HTMLTextAreaElement) measured = measurePlain(caretSurface, endKeyed)
+        else if (caretRange !== null) measured = measureRich(caretSurface, caretRange)
+        // 按掉标记只在真正画出一根之后才写。画不出来时把系统插入符还回去——
+        // 系统已透明、自绘没画，是这套动效唯一真正会伤到读者的失效方式
+        if (measured === null) {
+          caretSurface.removeAttribute(CARET_ATTRIBUTE)
+          hide(layer)
+          return
+        }
+        let caretBox = measured
+        if (caretSurface instanceof HTMLTextAreaElement) caretBox = clipToField(caretSurface, measured)
+        // 纯文本面内部滚走的那一截不画：这不是测量失败（系统那根这时也看不见），所以标记照写
+        if (caretBox === null) hide(layer)
+        else draw(layer, caretBox, mode === 'move' && typing)
+        caretSurface.setAttribute(CARET_ATTRIBUTE, '')
+      }
+
+      document.addEventListener('selectionchange', queueSync)
+      document.addEventListener('focusin', syncAfterFocusChange)
+      document.addEventListener('focusout', syncAfterFocusChange)
+      // move 档的判据：beforeinput 先于 selectionchange 到达，读它比事后从位置上猜准
+      document.addEventListener('beforeinput', markTyped)
+      // 软换行处偏向哪一边的判据：上一下是不是 End。捕获阶段听，免得被谁拦在半路
+      document.addEventListener('keydown', noteKey, true)
+      document.addEventListener('pointerdown', clearEndKey, true)
+      document.addEventListener('scroll', followPlainScroll, { capture: true, passive: true })
+      window.addEventListener('resize', queueSync)
+      // 自带的那两份字体是后到的，折行随之变化，光标要重新量一次
+      document.fonts.addEventListener('loadingdone', queueSync)
+
+      return {
+        resync: queueSync,
+        dispose: () => {
+          disposed = true
+          if (frameHandle !== 0) cancelAnimationFrame(frameHandle)
+          frameHandle = 0
+          document.removeEventListener('selectionchange', queueSync)
+          document.removeEventListener('focusin', syncAfterFocusChange)
+          document.removeEventListener('focusout', syncAfterFocusChange)
+          document.removeEventListener('beforeinput', markTyped)
+          document.removeEventListener('keydown', noteKey, true)
+          document.removeEventListener('pointerdown', clearEndKey, true)
+          document.removeEventListener('scroll', followPlainScroll, true)
+          window.removeEventListener('resize', queueSync)
+          document.fonts.removeEventListener('loadingdone', queueSync)
+          contentObserver.disconnect()
+          for (const [input, layer] of layerMap) release(input, layer)
+          layerMap.clear()
+          caretResync = null
+        },
+      }
+    }
+
+    //#region 全局字号（脚本执行，见 CSS 第 5 段说明）
+    //
+    // 口径：
+    //  - 界面上没有一个统一的字号变量（正文读 --dsh-content-font-size，其余全是各
+    //    CSS module 里的固定 px），所以按「目标字号 ÷ 14」的比例逐个缩放，
+    //    只动真有自己文字的元素：一个字都没写的容器、图标、间距都不碰；
+    //  - 正文（对话内容那一列）不缩放：它是阅读区，字号该由宿主自己的
+    //    「对话字号」管，跟着界面一起变会让长回答越调越挤。界面其余部分照旧缩放；
+    //  - 量基准时先把祖先上我们写过的值摘掉再量，否则继承来的字号已经被乘过一次，
+    //    再乘就是平方级放大（层级越深越离谱）；
+    //  - 行高跟着字号同比缩放；比值超过 1.9 的行高是拿来撑控件高度的（按钮、分段控件），
+    //    不动它，否则文字会从控件里顶出来；
+    //  - 默认 14 时比例是 1：不装监听、不写一个内联样式，切回 14 会把写过的全部还回去。
+
+    /** 当前缩放比例（applyPrefs 写入）。 */
+    let fontFactor = 1
+    /** 整段子树跳过的标签：脚本、样式与图形（它们没有文字；输入框与代码要一起缩放）。 */
+    const FONT_SKIP_TAGS = new Set([
+      'SCRIPT', 'STYLE', 'SVG', 'PATH',
+    ])
+    /** 自带字号引擎的地方整段跳过：终端、代码编辑器、画布类部件，改了会和它们自己的排版打架。 */
+    const FONT_SKIP_CLASS = /_(terminal|editor|xterm|monaco)|(^|[\s-])(xterm|monaco-editor)([\s-]|$)/
+    /** 正文那一列的锚点：对话消息都在它下面。
+     *  注意不能拿 [data-conversation-content] 当判据——输入框、环境条也在它里面，
+     *  照那个跳会把「左边输入框变大、右边界面没变」这种半套效果做出来。 */
+    const FONT_BODY_ANCHOR = '[data-chat-flow]'
+    /** SVG 命名空间下的节点（图标、路径）没有可缩放的文字。 */
+    const SVG_NS = 'http://www.w3.org/2000/svg'
+    /** 行高 / 字号超过这个比值就算「撑高度」的行高，不缩放。 */
+    const FONT_LINE_RATIO = 1.9
+    /** 单批最多处理多少元素，剩下的排到下一轮。 */
+    const FONT_BATCH = 800
+    /** 队列排空多少轮之后清一次离场元素。 */
+    const FONT_SWEEP_TICKS = 40
+    /** 只保留两位小数，避免内联字符串又长又抖。 */
+    const FONT_PRECISION = 100
+    /** 已量过的元素 → 基准字号、基准行高与它自己的内联原值。 */
+    const fontData = new WeakMap()
+    /** 已写过的元素（WeakMap 不能遍历，改比例时按这份清单重算）。 */
+    const fontTracked = new Set()
+    /** 待量队列。 */
+    const fontQueue = new Set()
+    let fontObserver = null
+    let fontPumpQueued = false
+    let fontScanned = false
+    /** 队列排空后的清扫节拍：够几轮才清一次离场元素，流式输出期间不做无用功。 */
+    let fontSweepTicks = 0
+    /** 已应用的档位组合（比例 + 开关）：没变就不重算，改别的设置不会连带重写整棵树。 */
+    let fontKey = ''
+
+    /** 当前是否该由脚本接手字号。 */
+    function fontActive() {
+      const body = document.body
+      if (body === null || body === undefined) return false
+      return body.hasAttribute(ATTR) && Math.abs(fontFactor - 1) > 0.0001
+    }
+
+    /** 元素自己或它所在的整段是否属于跳过的范围（标签 / 类名 / SVG / 正文列）。 */
+    function fontSkipped(el) {
+      for (let node = el; node !== null && node !== document.body; node = node.parentElement) {
+        if (FONT_SKIP_TAGS.has(node.tagName)) return true
+        if (node.namespaceURI === SVG_NS) return true
+        const classNames = node.className
+        if (typeof classNames === 'string' && FONT_SKIP_CLASS.test(classNames)) return true
+        // 同一趟往上走，顺便把正文列认掉：消息、思考过程、工具输出都在里面，
+        // 它们该由宿主的「对话字号」管，不由这里缩。
+        if (node.matches(FONT_BODY_ANCHOR)) return true
+      }
+      return false
+    }
+
+    /** 把一条内联属性还原成元素自己的原值。 */
+    function restoreProperty(el, name, origin) {
+      if (origin.value === '') el.style.removeProperty(name)
+      else el.style.setProperty(name, origin.value, origin.priority)
+    }
+
+    /** 按下标取当前元素的内联原值。 */
+    function inlineOrigin(el, name) {
+      return {
+        value: el.style.getPropertyValue(name),
+        priority: el.style.getPropertyPriority(name),
+      }
+    }
+
+    /** 基准值 × 比例，落在两位小数上。 */
+    function fontScale(value) {
+      return Math.round(value * fontFactor * FONT_PRECISION) / FONT_PRECISION
+    }
+
+    /** 把缩放后的字号与行高写到元素上。 */
+    function fontWrite(el) {
+      const data = fontData.get(el)
+      if (data === undefined) return
+      const size = `${fontScale(data.size)}px`
+      el.style.setProperty('font-size', size, 'important')
+      data.writtenSize = size
+      if (data.line === null) restoreProperty(el, 'line-height', data.originLine)
+      else {
+        const line = `${fontScale(data.line)}px`
+        el.style.setProperty('line-height', line, 'important')
+        data.writtenLine = line
+      }
+    }
+
+    /** 这条内联字号是否还留着我们写上去的那一条（被宿主改过就不算）。 */
+    function fontIsOurs(el) {
+      const data = fontData.get(el)
+      return data !== undefined && data.writtenSize !== undefined
+        && el.style.getPropertyValue('font-size') === data.writtenSize
+        && el.style.getPropertyPriority('font-size') === 'important'
+    }
+
+    /** 行高同理：还归我们管才值得还原。 */
+    function fontLineIsOurs(el) {
+      const data = fontData.get(el)
+      return data !== undefined && data.writtenLine !== undefined
+        && el.style.getPropertyValue('line-height') === data.writtenLine
+        && el.style.getPropertyPriority('line-height') === 'important'
+    }
+
+    /** 量一个元素的基准字号与基准行高。 */
+    function fontMeasure(el) {
+      const box = getComputedStyle(el)
+      const size = Number.parseFloat(box.fontSize)
+      if (!Number.isFinite(size) || size <= 0) return null
+      const raw = box.lineHeight
+      const line = raw === 'normal' ? Number.NaN : Number.parseFloat(raw)
+      const scalable = Number.isFinite(line) && line > 0 && line / size <= FONT_LINE_RATIO
+      return {
+        size,
+        line: scalable ? line : null,
+        originSize: inlineOrigin(el, 'font-size'),
+        originLine: inlineOrigin(el, 'line-height'),
+      }
+    }
+
+    /**
+     * 处理一批新元素：先把祖先上我们写过的值摘掉，量完基准再写回去。
+     * @param els - 待处理且已过滤的元素。
+     */
+    function fontProcess(els) {
+      if (els.length === 0) return
+      const lifted = []
+      const liftedSet = new Set()
+      for (const el of els) {
+        for (let node = el.parentElement; node !== null && node !== document.body; node = node.parentElement) {
+          const data = fontData.get(node)
+          if (data === undefined || liftedSet.has(node)) continue
+          liftedSet.add(node)
+          lifted.push(node)
+          restoreProperty(node, 'font-size', data.originSize)
+          restoreProperty(node, 'line-height', data.originLine)
+        }
+      }
+      const measured = []
+      for (const el of els) {
+        if (!el.isConnected) continue
+        const data = fontMeasure(el)
+        if (data === null) continue
+        fontData.set(el, data)
+        fontTracked.add(el)
+        measured.push(el)
+      }
+      for (const el of lifted) fontWrite(el)
+      for (const el of measured) fontWrite(el)
+    }
+
+    /** 处理队列，一批最多 FONT_BATCH 个。 */
+    function fontPump() {
+      fontPumpQueued = false
+      if (!fontActive()) return
+      if (fontQueue.size === 0) return
+      const batch = []
+      for (const el of fontQueue) {
+        batch.push(el)
+        if (batch.length >= FONT_BATCH) break
+      }
+      const fresh = []
+      for (const el of batch) {
+        fontQueue.delete(el)
+        if (!el.isConnected || fontData.has(el)) continue
+        if (!hasDirectText(el) || fontSkipped(el)) continue
+        fresh.push(el)
+      }
+      fontProcess(fresh)
+      if (fontQueue.size > 0) {
+        scheduleFontPump()
+        return
+      }
+      fontSweepTicks += 1
+      if (fontSweepTicks >= FONT_SWEEP_TICKS) {
+        fontSweepTicks = 0
+        fontSweep()
+      }
+    }
+
+    /** 清掉已经离场的元素（Set 会一直攥着引用，长会话里必须定期放手）。 */
+    function fontSweep() {
+      for (const el of fontTracked) {
+        if (!el.isConnected) restoreFont(el)
+      }
+    }
+
+    /** 一轮里的多次变动合成一次处理。 */
+    function scheduleFontPump() {
+      if (fontPumpQueued) return
+      fontPumpQueued = true
+      queueMicrotask(fontPump)
+    }
+
+    /** 入队。 */
+    function fontEnqueue(el) {
+      if (el === null || el === document.body) return
+      if (fontData.has(el) || fontQueue.has(el)) return
+      fontQueue.add(el)
+    }
+
+    /** 变动回调：只读记录、只排队，不做量算。 */
+    function onFontMutations(records) {
+      for (const record of records) {
+        const target = record.target
+        if (record.type === 'childList') {
+          let touched = false
+          for (const node of record.addedNodes) {
+            if (node.nodeType !== 1) continue
+            fontEnqueue(node)
+            for (const child of node.querySelectorAll('*')) fontEnqueue(child)
+            touched = true
+          }
+          if (!touched && record.addedNodes.length > 0) fontEnqueue(target)
+        } else if (record.type === 'characterData') {
+          fontEnqueue(target.parentElement)
+        }
+      }
+      if (fontQueue.size > 0) scheduleFontPump()
+    }
+
+    /** 把写过的声明全部还给宿主（停用 / 切回 14 / 卸载）。 */
+    function restoreFont(el) {
+      const data = fontData.get(el)
+      if (data === undefined) return
+      // 宿主后来自己改过的那条内联值不碰：还的只有现在仍归我们管的
+      if (fontIsOurs(el)) restoreProperty(el, 'font-size', data.originSize)
+      if (fontLineIsOurs(el)) restoreProperty(el, 'line-height', data.originLine)
+      fontData.delete(el)
+      fontTracked.delete(el)
+    }
+
+    /** 首次接管时整树收一次：只收真有自己文字的元素。 */
+    function fontScanAll() {
+      fontScanned = true
+      for (const el of document.body.querySelectorAll('*')) {
+        if (!hasDirectText(el)) continue
+        fontEnqueue(el)
+      }
+      if (fontQueue.size > 0) scheduleFontPump()
+    }
+
+    /** 按当前比例挂上 / 摘下观察器；比例变化时把写过的元素重算一遍。 */
+    function syncFont() {
+      const body = document.body
+      if (body === null || body === undefined) return
+      const active = fontActive()
+      // 比例与开关都没变就不重算：改头像、改宽度、改导航条不该重写整棵树的字号
+      // （与字重那边的 weightKey 对称）。
+      const key = active ? `on:${fontFactor.toFixed(4)}` : 'off'
+      if (key === fontKey) return
+      fontKey = key
+      if (!active) {
+        if (fontObserver !== null) {
+          fontObserver.disconnect()
+          fontObserver = null
+        }
+        fontQueue.clear()
+        fontScanned = false
+        for (const el of [...fontTracked]) restoreFont(el)
+        fontTracked.clear()
+        return
+      }
+      if (fontObserver === null) {
+        fontObserver = new MutationObserver(onFontMutations)
+        fontObserver.observe(body, { subtree: true, childList: true, characterData: true })
+      }
+      for (const el of [...fontTracked]) {
+        if (!el.isConnected) {
+          // 离场：把写过的内联值还回去再忘掉基准，重挂回来才会重新量
+          restoreFont(el)
+          continue
+        }
+        if (!fontIsOurs(el)) {
+          // 宿主后来自己改过这条内联字号：交还字号控制权，按它现在的值重新量基准
+          const data = fontData.get(el)
+          if (fontLineIsOurs(el)) restoreProperty(el, 'line-height', data.originLine)
+          fontData.delete(el)
+          fontTracked.delete(el)
+          fontEnqueue(el)
+          continue
+        }
+        fontWrite(el)
+      }
+      if (fontQueue.size > 0) scheduleFontPump()
+      if (!fontScanned) fontScanAll()
+    }
+
+    /** 停用 / 卸载时收摊。 */
+    function clearFont() {
+      if (fontObserver !== null) {
+        fontObserver.disconnect()
+        fontObserver = null
+      }
+      fontQueue.clear()
+      fontPumpQueued = false
+      fontScanned = false
+      fontFactor = 1
+      fontKey = ''
+      document.body?.style.removeProperty('--tv-font-factor')
+      for (const el of [...fontTracked]) restoreFont(el)
+      fontTracked.clear()
     }
 
     function mount() {
@@ -2296,6 +2982,8 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
       const mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null
       const onMq = () => { if (settings.appearance === 'system') applyAll() }
       try { mq?.addEventListener('change', onMq) } catch {}
+      const caret = installCaretMotion(() => caretMode)
+      caretResync = caret.resync
       applyBody()
       syncMotion()
       const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -2382,7 +3070,7 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
           }
           // Skip message and editor churn before inspecting any changed subtree.
           // The conversation shell itself may still mount a new composer.
-          if (target.closest('[data-conversation-scroll], [data-message-bubble], [data-composer-input], .tv-weather')) continue
+          if (target.closest('[data-conversation-scroll], [data-message-bubble], [data-composer-input], .tv-weather, [data-tv-caret-layer]')) continue
           if (target.closest('[data-composer-dock]')) {
             if (target.matches('[data-composer-dock]') && target.childElementCount) layoutDirty |= STATS
             continue
@@ -2413,6 +3101,9 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
         hidePanelMenu()
         if (layoutFrame) window.cancelAnimationFrame(layoutFrame)
         uninstallMotion()
+        caret.dispose()
+        caretResync = null
+        clearFont()
         if (applyAllFrame) window.cancelAnimationFrame(applyAllFrame)
         if (weatherFrame) window.cancelAnimationFrame(weatherFrame)
         applyAllFrame = weatherFrame = 0
@@ -2439,6 +3130,7 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
           body.removeAttribute('data-tivano-nav')
           body.removeAttribute('data-tivano-width')
           body.removeAttribute('data-tivano-motion')
+          body.removeAttribute('data-tivano-font')
           body.removeAttribute('data-tivano-wallpaper')
           body.style.removeProperty('--tv-window-alpha')
           body.style.removeProperty('--tv-wallpaper')
