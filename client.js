@@ -2398,6 +2398,184 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
       return false
     }
 
+    /** 对齐到设备像素：只对齐 CSS 像素的话，容器落在半个像素上时 2px 的条照样糊。 */
+    function snapToDevicePixel(value) {
+      const ratio = window.devicePixelRatio
+      if (!(ratio > 0) || !Number.isFinite(ratio)) return Math.round(value)
+      return Math.round(value * ratio) / ratio
+    }
+
+    /** 一个元素是不是本模块接管的可编辑面，是哪一种（rich = 主输入框，plain = 输入区里的 textarea）。 */
+    function caretSurfaceOf(element) {
+      if (element.matches('[data-composer-input]')) return 'rich'
+      if (!(element instanceof HTMLTextAreaElement)) return null
+      if (!element.matches('[data-composer-seat] textarea')) return null
+      return element.disabled || element.readOnly ? null : 'plain'
+    }
+
+    /** 一个节点在它父节点里的下标；不是亲生的给 -1。 */
+    function childIndex(parent, child) {
+      let index = 0
+      for (let node = parent.firstChild; node !== null; node = node.nextSibling) {
+        if (node === child) return index
+        index += 1
+      }
+      return -1
+    }
+
+    /**
+     * 光标贴着的那个换行符。
+     * 量的是 br 元素自己，不是它所在的段落：换行符的矩形永远只有一行，高度还正好是字高。
+     * 零矩形只发生在换行符旁边，找不到就等于量不出来，调用方要把系统插入符还回去。
+     */
+    function nearestBreak(range) {
+      const container = range.startContainer
+      const offset = range.startOffset
+      if (container instanceof HTMLBRElement) return { lineBreak: container, before: offset === 0 }
+      if (container instanceof Text) {
+        const parent = container.parentNode
+        if (parent === null) return null
+        const index = childIndex(parent, container)
+        if (index < 0) return null
+        if (offset === container.data.length) {
+          const next = parent.childNodes[index + 1]
+          if (next instanceof HTMLBRElement) return { lineBreak: next, before: true }
+        }
+        if (offset === 0) {
+          const previous = parent.childNodes[index - 1]
+          if (previous instanceof HTMLBRElement) return { lineBreak: previous, before: false }
+        }
+        return null
+      }
+      const next = container.childNodes[offset]
+      if (next instanceof HTMLBRElement) return { lineBreak: next, before: true }
+      const previous = container.childNodes[offset - 1]
+      if (previous instanceof HTMLBRElement) return { lineBreak: previous, before: false }
+      return null
+    }
+
+    /**
+     * 输入框被清到连段落都没有时（切会话之后就是这样），量一根藏在页面角落里的同款 br。
+     * 临时那个 div 每帧现建现删，不碰宿主的任何容器：往输入框父级里塞节点会惊动 React。
+     */
+    function emptyLineBox(input) {
+      const body = document.body
+      if (body === null) return null
+      const style = getComputedStyle(input)
+      const measureBox = document.createElement('div')
+      measureBox.style.cssText = 'position:fixed;top:0;left:0;visibility:hidden;pointer-events:none'
+      measureBox.style.padding = style.padding
+      measureBox.style.whiteSpace = 'pre-wrap'
+      measureBox.style.fontFamily = style.fontFamily
+      measureBox.style.fontSize = style.fontSize
+      measureBox.style.fontWeight = style.fontWeight
+      measureBox.style.fontStyle = style.fontStyle
+      measureBox.style.lineHeight = style.lineHeight
+      measureBox.appendChild(document.createElement('br'))
+      body.appendChild(measureBox)
+      const measureRect = measureBox.getBoundingClientRect()
+      const breakElement = measureBox.firstElementChild
+      const breakRect = breakElement === null ? null : breakElement.getBoundingClientRect()
+      measureBox.remove()
+      if (breakRect === null) return null
+      const inputRect = input.getBoundingClientRect()
+      return {
+        left: inputRect.left + (breakRect.left - measureRect.left),
+        top: inputRect.top + (breakRect.top - measureRect.top),
+        height: breakRect.height,
+      }
+    }
+
+    /** 富文本面上这一处折叠选区的视口矩形。量不出来给 null。 */
+    function measureRich(input, range) {
+      const rect = range.getBoundingClientRect()
+      if (rect.height > 0) return { left: rect.left, top: rect.top, height: rect.height }
+      // 零矩形：光标贴着换行符，空段落与软换行都是这条路的常客
+      const anchor = nearestBreak(range)
+      if (anchor === null) {
+        // 连一个换行符都没有：内容盒的第一行开头就是光标的位置；里面有东西却找不到换行符，不猜
+        if (input.firstChild !== null) return null
+        return emptyLineBox(input)
+      }
+      const breakRect = anchor.lineBreak.getBoundingClientRect()
+      if (anchor.before) return { left: breakRect.left, top: breakRect.top, height: breakRect.height }
+      // 换行符之后是下一行的行首：横向退到段落的内容左边界，纵向走一行
+      const block = anchor.lineBreak.parentElement
+      if (block === null) return null
+      const lineHeight = Number.parseFloat(getComputedStyle(block).lineHeight)
+      return {
+        left: block.getBoundingClientRect().left,
+        top: breakRect.top + (Number.isFinite(lineHeight) ? lineHeight : breakRect.height),
+        height: breakRect.height,
+      }
+    }
+
+    /**
+     * 纯文本面上插入符的视口矩形，靠一层镜像量出来：看不见的 div 挂在 body 上、量完就摘。
+     * 后半截必须整段带上——软换行按整词走，只放前半截的话正在打的那个词会留在上一行。
+     */
+    function measurePlain(input, upstream) {
+      const body = document.body
+      if (body === null) return null
+      const style = getComputedStyle(input)
+      const mirror = document.createElement('div')
+      mirror.style.cssText = 'position:fixed;top:0;left:0;visibility:hidden;pointer-events:none;'
+        + 'margin:0;border:0;box-sizing:content-box;height:auto;overflow:hidden'
+      for (const name of CARET_MIRRORED_PROPERTIES) mirror.style.setProperty(name, style.getPropertyValue(name))
+      const paddingX = Number.parseFloat(style.paddingLeft) + Number.parseFloat(style.paddingRight)
+      mirror.style.width = String(Math.max(0, input.clientWidth - (Number.isFinite(paddingX) ? paddingX : 0))) + 'px'
+      const caretAt = input.selectionEnd
+      const marker = document.createElement('span')
+      mirror.textContent = input.value.slice(0, caretAt)
+      // 后半截为空（光标在末尾）时补一个零宽空格：末尾换行符之后的空行才有行盒可量
+      marker.textContent = input.value.slice(caretAt) || '\u200b'
+      mirror.appendChild(marker)
+      body.appendChild(mirror)
+      const mirrorRect = mirror.getBoundingClientRect()
+      let markerRect = marker.getClientRects()[0]
+      let caretLeft = markerRect?.left
+      const before = mirror.firstChild
+      if (upstream && markerRect !== undefined && before instanceof Text && caretAt > 0 && input.value[caretAt - 1] !== '\n') {
+        const previous = document.createRange()
+        previous.setStart(before, caretAt - 1)
+        previous.setEnd(before, caretAt)
+        const rects = previous.getClientRects()
+        const last = rects[rects.length - 1]
+        // 前一个字符落在更上面的一行，才说明这里是软换行
+        if (last !== undefined && last.top < markerRect.top - 1) {
+          markerRect = last
+          caretLeft = last.right
+        }
+      }
+      mirror.remove()
+      if (markerRect === undefined || caretLeft === undefined) return null
+      // 镜像没有边框、padding 与 textarea 一致，这两个差值就是插入符在 textarea 内边距盒里的位置；再扣掉滚走的那段
+      const inputRect = input.getBoundingClientRect()
+      return {
+        left: inputRect.left + input.clientLeft + (caretLeft - mirrorRect.left) - input.scrollLeft,
+        top: inputRect.top + input.clientTop + (markerRect.top - mirrorRect.top) - input.scrollTop,
+        height: markerRect.height,
+      }
+    }
+
+    /** 把一个视口矩形裁进 textarea 露出来的那一段；整个被裁掉给 null。 */
+    function clipToField(input, box) {
+      const inputRect = input.getBoundingClientRect()
+      const clipTop = inputRect.top + input.clientTop
+      const clipBottom = clipTop + input.clientHeight
+      const clipLeft = inputRect.left + input.clientLeft
+      const clipRight = clipLeft + input.clientWidth
+      const top = Math.max(box.top, clipTop)
+      const bottom = Math.min(box.top + box.height, clipBottom)
+      // 横向也要裁：长文本横着滚走后量到的 x 会落到框外，这一根不能画到别处去
+      const width = snapToDevicePixel(CARET_BASE_WIDTH_PX)
+      const left = Math.max(box.left, clipLeft)
+      const right = Math.min(box.left + width, clipRight)
+      if (bottom - top < 1 || right - left < 1) return null
+      return { left, top, height: bottom - top, width: right - left }
+    }
+
+
     function installCaretMotion(readMode) {
       /** 每个可编辑面一份自绘状态。同屏只有一个面拿着焦点，通常只有一项。 */
       const layerMap = new Map()
