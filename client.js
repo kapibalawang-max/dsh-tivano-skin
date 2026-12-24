@@ -883,6 +883,27 @@ body[data-tivano-skin] .tv-ctx button:focus-visible {
   background: var(--tv-hover);
   outline: none;
 }
+
+/* ---------- sidebar panel icons: hover label ---------- */
+body[data-tivano-skin] .tv-panel-tip {
+  position: fixed;
+  z-index: 2147483000;
+  padding: 3px 8px;
+  border: 0.5px solid var(--tv-border-strong);
+  border-radius: 8px;
+  background: var(--tv-card);
+  box-shadow: var(--tv-card-shadow);
+  color: var(--tv-ink);
+  font-size: 13px;
+  line-height: 20px;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 120ms ease-out;
+}
+body[data-tivano-skin] .tv-panel-tip[data-open] {
+  opacity: 1;
+}
 /* ---------- settings page ---------- */
 body[data-tivano-skin] .tvp {
   display: flex;
@@ -1836,14 +1857,70 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
       }
       if (!list) return
       for (const btn of list.querySelectorAll(panelButtons)) {
-        const label = btn.getAttribute('aria-label')
         const title = btn.getAttribute('title')
-        if (!label || title === label) continue
-        const saved = panelTitles.get(btn)
-        const original = saved && title === saved.applied ? saved.original : title
-        panelTitles.set(btn, { original, applied: label })
-        btn.setAttribute('title', label)
+        const label = btn.getAttribute('aria-label')
+        if (label && title === label) {
+          const saved = panelTitles.get(btn)
+          restorePanelTitle(btn, saved || { original: null, applied: title })
+        }
       }
+      if (panelTipTarget && !list.contains(panelTipTarget)) hidePanelTip()
+    }
+
+    /* The host tooltip is disabled while the sidebar is wide, but the skin
+     * hides the panel labels and shows icons only, so draw our own label. */
+    let panelTip = null
+    let panelTipTimer = 0
+    let panelTipTarget = null
+
+    function hidePanelTip() {
+      window.clearTimeout(panelTipTimer)
+      panelTipTimer = 0
+      panelTipTarget = null
+      if (panelTip) panelTip.removeAttribute('data-open')
+    }
+
+    function placePanelTip(btn) {
+      const label = btn.getAttribute('aria-label')
+      if (!label) return
+      if (!panelTip) {
+        panelTip = document.createElement('div')
+        panelTip.className = 'tv-panel-tip'
+        panelTip.setAttribute('role', 'tooltip')
+        document.body.appendChild(panelTip)
+      }
+      panelTip.textContent = label
+      const rect = btn.getBoundingClientRect()
+      const tip = panelTip.getBoundingClientRect()
+      let left = rect.right + 8
+      if (left + tip.width > window.innerWidth - 8) left = rect.left - 8 - tip.width
+      let top = rect.top + (rect.height - tip.height) / 2
+      top = Math.max(8, Math.min(top, window.innerHeight - tip.height - 8))
+      panelTip.style.left = Math.max(8, left) + 'px'
+      panelTip.style.top = top + 'px'
+      panelTip.setAttribute('data-open', '')
+    }
+
+    function showPanelTip(btn) {
+      if (!btn.closest('[class*="_sidebarCol"] [class*="_panelList"]')) return
+      if (btn.closest('[class*="_collapsed"]')) return
+      if (!btn.getAttribute('aria-label')) return
+      if (panelTipTarget === btn) return
+      hidePanelTip()
+      panelTipTarget = btn
+      panelTipTimer = window.setTimeout(() => {
+        panelTipTimer = 0
+        if (panelTipTarget === btn && btn.isConnected) placePanelTip(btn)
+      }, 450)
+    }
+
+    const onPanelTipOver = event => {
+      const btn = event.target.closest?.(panelButtons)
+      if (btn) showPanelTip(btn)
+    }
+    const onPanelTipOut = event => {
+      const btn = event.target.closest?.(panelButtons)
+      if (btn && !btn.contains(event.relatedTarget)) hidePanelTip()
     }
 
     let panelMenu = null
@@ -3231,6 +3308,12 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
         showPanelMenu(entry, event.clientX, event.clientY, event.target.closest('button'))
       }
       document.addEventListener('contextmenu', onPanelContextMenu)
+      document.addEventListener('pointerover', onPanelTipOver)
+      document.addEventListener('pointerout', onPanelTipOut)
+      document.addEventListener('focusin', onPanelTipOver)
+      document.addEventListener('focusout', onPanelTipOut)
+      window.addEventListener('scroll', hidePanelTip, true)
+      window.addEventListener('resize', hidePanelTip)
       const sidebar = '[class*="_sidebarCol"], [class*="_logoRow"], [class*="_newSessionRow"], [class*="_scrollRegion"], [data-conversation-content]'
       const composer = '[data-composer-card], [data-composer-dock]'
       const panels = '[class*="_panelList"]'
@@ -3307,6 +3390,15 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
           el.remove()
         })
         document.removeEventListener('contextmenu', onPanelContextMenu)
+        document.removeEventListener('pointerover', onPanelTipOver)
+        document.removeEventListener('pointerout', onPanelTipOut)
+        document.removeEventListener('focusin', onPanelTipOver)
+        document.removeEventListener('focusout', onPanelTipOut)
+        window.removeEventListener('scroll', hidePanelTip, true)
+        window.removeEventListener('resize', hidePanelTip)
+        hidePanelTip()
+        panelTip?.remove()
+        panelTip = null
         hidePanelMenu()
         if (layoutFrame) window.cancelAnimationFrame(layoutFrame)
         uninstallMotion()
