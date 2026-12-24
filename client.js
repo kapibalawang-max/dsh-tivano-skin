@@ -27,17 +27,6 @@ window.__ModuleLoader__.load({
     let skinMounted = false
     let wallpaperAttempt = 0
 
-    function prefetchAsset(url) {
-      try {
-        if (typeof fetch !== 'function') return
-        const init = { credentials: 'same-origin', cache: 'force-cache' }
-        if (typeof AbortController === 'function') init.signal = new AbortController().signal
-        fetch(url, init).then(res => {
-          if (res.body && typeof res.body.cancel === 'function') res.body.cancel()
-        }).catch(() => {})
-      } catch {}
-    }
-
     function loadSettings() {
       try {
         const raw = localStorage.getItem(STORE_KEY)
@@ -495,7 +484,7 @@ body[data-tivano-skin] [class*="_sidebarCol"] [data-row-key^="workspace:"] [clas
 }
 
 body[data-tivano-skin] [class*="_sidebarCol"] [data-row-key^="workspace:"] [class*="_title"] {
-  font-weight: 600;
+  font-weight: 400;
 }
 
 body[data-tivano-skin] [class*="_sidebarCol"] [data-row-key^="workspace:"] [class*="_folder"] {
@@ -1352,7 +1341,7 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
       },
     }
     let folderIconSeq = 0
-    let folderIconFrame = 0
+    const workspaceRow = '[data-row-key^="workspace:"]'
 
     function folderRound(n) { return +n.toFixed(3) }
 
@@ -1378,18 +1367,14 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
     function folderDraw(svg, pose) {
       const back = folderRoundedPath(pose.back, FOLDER_BACK_RADII)
       const front = folderRoundedPath(pose.front, pose.fr)
-      const setPath = (selector, d) => {
-        const el = svg.querySelector(selector)
-        if (el) el.setAttribute('d', d)
+      const parts = svg.__tvFolderParts ??= {
+        back: svg.querySelectorAll('[data-n="back"], [data-n="backO"], [data-under="0"]'),
+        front: svg.querySelectorAll('[data-n="front"], [data-n="frontO"], [data-under="1"]'),
+        file: svg.querySelector('[data-n="file"]'),
       }
-      setPath('[data-n="back"]', back)
-      setPath('[data-n="backO"]', back)
-      setPath('[data-under="0"]', back)
-      setPath('[data-n="front"]', front)
-      setPath('[data-n="frontO"]', front)
-      setPath('[data-under="1"]', front)
-      const file = svg.querySelector('[data-n="file"]')
-      if (file) file.setAttribute('transform', 'translate(' + folderRound(pose.fx) + ' 9)')
+      for (const el of parts.back) el.setAttribute('d', back)
+      for (const el of parts.front) el.setAttribute('d', front)
+      parts.file?.setAttribute('transform', 'translate(' + folderRound(pose.fx) + ' 9)')
     }
 
     function folderEase(t) {
@@ -1455,10 +1440,10 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
       return holder.content.firstElementChild
     }
 
-    function syncFolderIcons() {
+    function syncFolderIcons(rows) {
       if (!document.body || !document.body.hasAttribute(ATTR)) return
-      const rows = document.querySelectorAll('[data-row-key^="workspace:"]')
       for (const row of rows) {
+        if (!row.isConnected) continue
         const folder = row.querySelector('[class*="_folder"]')
         if (!folder) continue
         let icon = folder.querySelector(':scope > .tv-kubai-folder')
@@ -1489,7 +1474,6 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
     }
 
     const weatherSessions = new Map()
-    let weatherPosterMode = ''
 
     function weatherPeriod(now) {
       const hour = (now || new Date()).getHours()
@@ -1509,32 +1493,10 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
 
     let weatherVideo = null
     let weatherIncoming = null
-    let weatherAnimPending = new Set()
-    let weatherUrlCache = Object.create(null)
-    let weatherPendingState = null
     let weatherFrame = 0
     let weatherAnimKey = ''
     let weatherAnimSeq = 0
     let weatherReduceMotion = false
-
-    function weatherReducedMotion() {
-      try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches } catch { return false }
-    }
-
-    function fetchWeatherAnimation(key, mode, period, state) {
-      if (document.hidden || weatherUrlCache[key] || weatherAnimPending.has(key)) return
-      weatherAnimPending.add(key)
-      weatherUrlCache[key] = weatherAnimUrl(state, period, mode)
-      prefetchAsset(weatherUrlCache[key])
-      weatherAnimPending.delete(key)
-    }
-
-    function prefetchWeatherAnimations(period, mode, except) {
-      // Keep the current sky period ready so state switches are instant.
-      for (const other of ['idle', 'awaiting', 'done', 'failed']) {
-        if (other !== except) fetchWeatherAnimation(other + '/' + period + '/' + mode, mode, period, other)
-      }
-    }
 
     function turnWeather(reason) {
       if (reason === 'completed') return 'done'
@@ -1558,7 +1520,7 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
         previous.current = entry
         weatherSessions.set(sessionId, entry)
         // Batch synchronous store updates into one weather recalculation per frame.
-        if (!weatherFrame) {
+        if (weatherEl && !document.hidden && !weatherFrame) {
           weatherFrame = window.requestAnimationFrame(() => {
             weatherFrame = 0
             updateWeather()
@@ -1598,7 +1560,7 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
         cleanupWeatherVideo(weatherIncoming)
         weatherIncoming = null
       }
-      if (weatherVideo && weatherVideo.src === url && !weatherVideo.paused) {
+      if (weatherVideo && weatherVideo.getAttribute('src') === url && !weatherVideo.paused) {
         weatherEl.style.backgroundImage = 'none'
         weatherIncoming = null
         return
@@ -1654,18 +1616,10 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
     function applyWeatherVisual(state, period, mode) {
       if (!weatherEl) return
       const key = state + '/' + period + '/' + mode
-      const reduce = weatherReducedMotion()
-      if (document.hidden) {
-        // Remember the latest wanted state and apply it when the window comes back.
-        if (!weatherPendingState || weatherPendingState.state !== state || weatherPendingState.period !== period || weatherPendingState.mode !== mode) {
-          weatherPendingState = { state, period, mode }
-        }
-        return
-      }
-      if (key === weatherAnimKey && reduce === weatherReduceMotion && !weatherPendingState) return
+      const reduce = motionReduced()
+      if (key === weatherAnimKey && reduce === weatherReduceMotion) return
       weatherAnimKey = key
       weatherReduceMotion = reduce
-      weatherPendingState = null
       const poster = weatherPosterUrl(state, period, mode)
       const seq = ++weatherAnimSeq
       weatherEl.setAttribute('data-tv-weather', state)
@@ -1678,20 +1632,6 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
         weatherEl.style.backgroundImage = 'url("' + poster + '")'
       }
       transitionWeatherAnimation(weatherAnimUrl(state, period, mode), poster, seq)
-      prefetchWeatherAnimations(period, mode, state)
-    }
-
-    function preloadWeather(period, mode) {
-      const key = mode + '/' + period
-      if (weatherPosterMode === key) return
-      weatherPosterMode = key
-      for (const state of ['idle', 'awaiting', 'done', 'failed']) {
-        try {
-          const img = new Image()
-          img.decoding = 'async'
-          img.src = weatherPosterUrl(state, period, mode)
-        } catch {}
-      }
     }
 
     function positionComposerStats() {
@@ -1726,6 +1666,7 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
     }
 
     const panelTitles = new Map()
+    const panelButtons = 'button[class*="_panelRow"], button[class*="_panelUnpin"]'
 
     function restorePanelTitle(btn, { original, applied }) {
       if (btn.getAttribute('title') === applied) {
@@ -1741,7 +1682,7 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
         if (!list?.contains(btn) || !btn.getAttribute('aria-label')) restorePanelTitle(btn, saved)
       }
       if (!list) return
-      for (const btn of list.querySelectorAll('button[class*="_panelRow"], button[class*="_panelUnpin"]')) {
+      for (const btn of list.querySelectorAll(panelButtons)) {
         const label = btn.getAttribute('aria-label')
         const title = btn.getAttribute('title')
         if (!label || title === label) continue
@@ -1893,8 +1834,7 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
         // entries, session rows, and rows inside the main panel. Ordinary
         // clicks (buttons, toggles, checkboxes) never arm the observer.
         if (el.closest('[class*="_sidebarCol"] [class*="_panelRow"], [class*="_sidebarCol"] [class*="_sessionRow"]')) return true
-        const mainPanel = document.querySelector('[class*="_mainPanel"]')
-        return !!mainPanel && mainPanel.contains(el) && !!el.closest('button, a, [role="button"], [data-row-key]')
+        return !!el.closest('button, a, [role="button"], [data-row-key]') && !!el.closest('[class*="_mainPanel"]')
       }
       mpState.listeners = {
         click: e => { if (isNavTarget(e.target)) armPageEnter() },
@@ -1968,10 +1908,10 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
       weatherTimer = window.setTimeout(updateWeather, Math.max(0, wakeAt - now))
       const mode = (document.body && document.body.getAttribute('data-tivano-appearance') === 'dark') ? 'dark' : 'light'
       const period = weatherPeriod()
-      preloadWeather(period, mode)
       applyWeatherVisual(state, period, mode)
     }
 
+    let appliedWallpaper = ''
     function applyBody() {
       if (!skinMounted) return
       const body = document.body
@@ -1980,7 +1920,9 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
         if (body.getAttribute(name) !== value) body.setAttribute(name, value)
       }
       setAttr(ATTR, '')
-      setAttr('data-tivano-appearance', resolveAppearance())
+      const appearance = resolveAppearance()
+      const appearanceChanged = body.getAttribute('data-tivano-appearance') !== appearance
+      if (appearanceChanged) body.setAttribute('data-tivano-appearance', appearance)
       setAttr('data-tivano-accent', settings.accent || 'system')
       setAttr('data-tivano-nav', settings.nav === false ? 'off' : 'on')
       setAttr('data-tivano-width', settings.width === 'full' ? 'full' : 'default')
@@ -1988,16 +1930,18 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
       const transparency = Math.max(0, Math.min(100, Number(settings.transparency) || 0))
       const alpha = String(1 - transparency / 100)
       if (body.style.getPropertyValue('--tv-window-alpha') !== alpha) body.style.setProperty('--tv-window-alpha', alpha)
-      if (settings.wallpaper) {
-        setAttr('data-tivano-wallpaper', 'on')
-        const wp = 'url("' + settings.wallpaper + '")'
-        if (body.style.getPropertyValue('--tv-wallpaper') !== wp) body.style.setProperty('--tv-wallpaper', wp)
-      } else {
-        body.style.removeProperty('--tv-wallpaper')
-        body.removeAttribute('data-tivano-wallpaper')
+      if (settings.wallpaper !== appliedWallpaper) {
+        appliedWallpaper = settings.wallpaper
+        if (appliedWallpaper) {
+          setAttr('data-tivano-wallpaper', 'on')
+          body.style.setProperty('--tv-wallpaper', 'url("' + appliedWallpaper + '")')
+        } else {
+          body.style.removeProperty('--tv-wallpaper')
+          body.removeAttribute('data-tivano-wallpaper')
+        }
       }
-      if (weatherEl) updateWeather()
-      else ensureWeather()
+      if (!weatherEl) ensureWeather()
+      else if (appearanceChanged) updateWeather()
     }
 
     let applyAllFrame = 0
@@ -2264,7 +2208,7 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
       style.textContent = CSS
       document.head.appendChild(style)
       const mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null
-      const onMq = () => { if (settings.appearance === 'system') { weatherPosterMode = ''; applyAll() } }
+      const onMq = () => { if (settings.appearance === 'system') applyAll() }
       try { mq?.addEventListener('change', onMq) } catch {}
       applyBody()
       syncMotion()
@@ -2272,14 +2216,16 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
       motion.addEventListener('change', updateWeather)
       const onVisibility = () => {
         if (document.hidden) {
-          try { weatherVideo?.pause() } catch {}
-        } else {
-          if (weatherPendingState) {
+          window.clearTimeout(weatherTimer)
+          if (weatherIncoming) {
+            cleanupWeatherVideo(weatherIncoming)
+            weatherIncoming = null
             weatherAnimKey = ''
-            weatherPendingState = null
           }
-          try { if (weatherVideo && weatherVideo.paused && weatherEl) { const p = weatherVideo.play(); if (p && p.catch) p.catch(() => {}) } } catch {}
+          weatherEl?.querySelectorAll('video').forEach(video => video.pause())
+        } else {
           updateWeather()
+          if (weatherVideo?.paused && !weatherIncoming) weatherVideo.play().catch(() => {})
         }
       }
       document.addEventListener('visibilitychange', onVisibility)
@@ -2290,47 +2236,11 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
         if (!card) return
         sizes.observe(card)
         for (const part of card.querySelectorAll(':scope > [class*="_row"] > :is([class*="_tools"], [class*="_trailing"])')) sizes.observe(part)
-        positionComposerStats()
+        // ResizeObserver delivers the initial measurement after layout.
       }
       syncPanelTabs()
       watchComposer()
-      const scheduleFolderIcons = () => {
-        if (folderIconFrame) return
-        folderIconFrame = window.requestAnimationFrame(() => { folderIconFrame = 0; syncFolderIcons() })
-      }
-      syncFolderIcons()
-      const folderObserver = new MutationObserver(records => {
-        for (const record of records) {
-          // Fast skip: most mutations are conversation streaming, which never
-          // contains a workspace row. Skip only when neither the target nor
-          // any added node is a workspace row, so a sidebar that mounts
-          // later under <body> is still picked up.
-          const target = record.target
-          const addedHasWorkspace = record.addedNodes ? Array.from(record.addedNodes).some(node =>
-            node.nodeType === 1 && (node.matches?.('[data-row-key^="workspace:"]') || node.querySelector?.('[data-row-key^="workspace:"]'))) : false
-          if (target.nodeType === 1 && record.type === 'childList' &&
-            target.closest?.('[data-conversation-content]') && !target.closest?.('[class*="_sidebarCol"]') && !addedHasWorkspace) continue
-          if (record.type === 'attributes') {
-            if (record.attributeName === 'aria-expanded' && record.target.matches?.('[data-row-key^="workspace:"]')) {
-              scheduleFolderIcons()
-              return
-            }
-            continue
-          }
-          if (target.nodeType === 1 && record.type === 'childList' && !addedHasWorkspace && !(target.closest?.('[class*="_sidebarCol"]') || target.closest?.('[data-row-key^="workspace:"]'))) continue
-          if (target.nodeType === 1 && target.closest?.('[data-row-key^="workspace:"]')) {
-            scheduleFolderIcons()
-            return
-          }
-          for (const node of record.addedNodes) {
-            if (node.nodeType === 1 && (node.matches?.('[data-row-key^="workspace:"]') || node.querySelector?.('[data-row-key^="workspace:"]'))) {
-              scheduleFolderIcons()
-              return
-            }
-          }
-        }
-      })
-      folderObserver.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-expanded'] })
+      syncFolderIcons(document.querySelectorAll(workspaceRow))
       const onPanelContextMenu = event => {
         const entry = event.target.closest?.('[class*="_sidebarCol"] [class*="_panelList"] > [class*="_panelEntry"]')
         if (!entry || !entry.querySelector('button[class*="_panelUnpin"]')) return
@@ -2341,61 +2251,74 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
       const sidebar = '[class*="_sidebarCol"], [class*="_logoRow"], [class*="_newSessionRow"], [class*="_scrollRegion"], [data-conversation-content]'
       const composer = '[data-composer-card], [data-composer-dock]'
       const panels = '[class*="_panelList"]'
+      const watched = [sidebar, composer, panels, workspaceRow].join(', ')
+      const dirtyRows = new Set()
+      const WEATHER = 1, PANELS = 2, COMPOSER = 4, STATS = 8
       let layoutFrame = 0
       let layoutDirty = 0
       const runLayout = () => {
         layoutFrame = 0
         const flags = layoutDirty
         layoutDirty = 0
-        if (flags & 1) ensureWeather()
-        if (flags & 2) syncPanelTabs()
-        if (flags & 4) watchComposer()
+        if (flags & WEATHER) ensureWeather()
+        if (flags & PANELS) syncPanelTabs()
+        if (dirtyRows.size) {
+          syncFolderIcons(dirtyRows)
+          dirtyRows.clear()
+        }
+        if (flags & COMPOSER) watchComposer()
+        else if (flags & STATS) positionComposerStats()
+      }
+      const markPart = node => {
+        if (node.matches(workspaceRow) && node.isConnected) dirtyRows.add(node)
+        if (node.matches(sidebar)) layoutDirty |= WEATHER
+        if (node.matches(panels)) layoutDirty |= PANELS
+        if (node.matches(composer)) layoutDirty |= COMPOSER
+      }
+      const scanParts = nodes => {
+        for (const node of nodes) {
+          if (node.nodeType !== 1 || node.classList.contains('tv-kubai-folder')) continue
+          if (node.matches(watched)) markPart(node)
+          if (node.childElementCount) {
+            for (const part of node.querySelectorAll(watched)) markPart(part)
+          }
+        }
       }
       const layout = new MutationObserver(records => {
         for (const record of records) {
-          // Fast skip whole streaming batches inside the conversation area:
-          // they cannot contain the sidebar, composer or panel list.
-          const inConv = record.target.nodeType === 1 &&
-            record.target.closest?.('[data-conversation-content]') &&
-            !record.target.closest?.('[class*="_sidebarCol"]') &&
-            !record.target.closest?.('[data-composer-card], [data-composer-dock]')
-          if (inConv) {
-            const added = record.addedNodes ? Array.from(record.addedNodes) : []
-            const removed = record.removedNodes ? Array.from(record.removedNodes) : []
-            const touchesWatched = [...added, ...removed].some(node =>
-              node.nodeType === 1 && (node.matches?.(sidebar + ', ' + composer) || node.querySelector?.(sidebar + ', ' + composer)))
-            if (!touchesWatched) continue
-          }
+          const target = record.target
           if (record.type === 'attributes') {
-            if (record.attributeName === 'data-conversation-session') layoutDirty |= 1
-            else if (record.target.closest(panels)) layoutDirty |= 2
+            if (record.attributeName === 'data-conversation-session') layoutDirty |= WEATHER
+            else if (record.attributeName === 'aria-expanded') {
+              if (target.matches(workspaceRow)) dirtyRows.add(target)
+            } else if (target.matches(panelButtons) && target.closest(panels)) layoutDirty |= PANELS
             continue
           }
-          if (!record.addedNodes.length && !record.removedNodes.length) continue
-          if (record.target.closest('[data-composer-dock]') || record.target.matches('[data-composer-card], [data-composer-card] > [class*="_row"]')) layoutDirty |= 4
-          if (record.target.closest(panels)) layoutDirty |= 2
-          for (const node of [...record.addedNodes, ...record.removedNodes]) {
-            if (node.nodeType !== 1) continue
-            const affects = selector => node.matches(selector) || node.querySelector(selector)
-            const inSidebar = node.closest?.('[class*="_sidebarCol"]')
-            if (inSidebar && !node.matches(sidebar) && !node.querySelector(sidebar)) {
-              if (node.matches(panels) || node.closest(panels)) layoutDirty |= 2
-              continue
-            }
-            if (affects(sidebar)) layoutDirty |= 1
-            if (affects(panels)) layoutDirty |= 2
-            if (affects(composer)) layoutDirty |= 4
+          // Skip message and editor churn before inspecting any changed subtree.
+          // The conversation shell itself may still mount a new composer.
+          if (target.closest('[data-conversation-scroll], [data-message-bubble], [data-composer-input], .tv-weather')) continue
+          if (target.closest('[data-composer-dock]')) {
+            if (target.matches('[data-composer-dock]') && target.childElementCount) layoutDirty |= STATS
+            continue
           }
+          if (target.matches('[data-composer-card], [data-composer-card] > [class*="_row"]')) layoutDirty |= COMPOSER
+          if (target.closest(panels)) layoutDirty |= PANELS
+          const row = target.closest(workspaceRow)
+          if (row) {
+            if (!record.removedNodes.length && record.addedNodes.length === 1 && record.addedNodes[0].classList?.contains('tv-kubai-folder')) continue
+            dirtyRows.add(row)
+          }
+          scanParts(record.addedNodes)
+          scanParts(record.removedNodes)
         }
-        if (layoutDirty && !layoutFrame) layoutFrame = window.requestAnimationFrame(runLayout)
+        if ((layoutDirty || dirtyRows.size) && !layoutFrame) layoutFrame = window.requestAnimationFrame(runLayout)
       })
-      layout.observe(document.body, { subtree: true, childList: true, attributeFilter: ['data-conversation-session', 'aria-label'] })
+      layout.observe(document.body, { subtree: true, childList: true, attributeFilter: ['data-conversation-session', 'aria-label', 'aria-expanded'] })
       return () => {
         skinMounted = false
         ++wallpaperAttempt
         layout.disconnect()
-        folderObserver.disconnect()
-        if (folderIconFrame) { window.cancelAnimationFrame(folderIconFrame); folderIconFrame = 0 }
+        dirtyRows.clear()
         document.querySelectorAll('.tv-kubai-folder').forEach(el => {
           if (el.__tvFolderRaf) window.cancelAnimationFrame(el.__tvFolderRaf)
           el.remove()
@@ -2406,6 +2329,7 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
         uninstallMotion()
         if (applyAllFrame) window.cancelAnimationFrame(applyAllFrame)
         if (weatherFrame) window.cancelAnimationFrame(weatherFrame)
+        applyAllFrame = weatherFrame = 0
         sizes.disconnect()
         motion.removeEventListener('change', updateWeather)
         document.removeEventListener('visibilitychange', onVisibility)
@@ -2419,10 +2343,7 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
         weatherEl = null
         weatherVideo = null
         weatherIncoming = null
-        weatherAnimPending = new Set()
-        weatherUrlCache = Object.create(null)
-        weatherPendingState = null
-        weatherPosterMode = ''
+        appliedWallpaper = ''
         weatherAnimKey = ''
         const body = document.body
         if (body) {
