@@ -2401,6 +2401,32 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
       return false
     }
 
+    /** 闪烁动画名。样式表里拼 keyframes 用的是同一个名字，两处必须一字不差。 */
+    const CARET_BLINK_NAME = 'tv-caret-blink'
+    /** 挂在可编辑面上：有它系统插入符才被按下去。 */
+    const CARET_ATTRIBUTE = 'data-tv-caret'
+    /** 自绘那根上的标记，样式表按它画。 */
+    const CARET_LAYER_ATTRIBUTE = 'data-tv-caret-layer'
+    /** 只在真画出一根之后才写，样式表按它打开 visibility。 */
+    const CARET_VISIBLE_ATTRIBUTE = 'data-tv-caret-visible'
+    /** 命令 chip 被选中的标记：宿主这时把系统插入符按掉了，自绘那根也要跟着藏。 */
+    const CHIP_SELECTED_ATTRIBUTE = 'data-composer-chip-selected'
+    /** 挂在不是定位上下文的父元素上：样式表见到它就补一条 position: relative。 */
+    const CARET_HOST_ATTRIBUTE = 'data-tv-caret-host'
+    /** 聚焦之后隔多久补看一次：切会话时，聚焦与选区就绪之间隔着几帧。 */
+    const CARET_FOCUS_SETTLE_MS = 120
+    /** 自绘那根的基准宽度与位移时长（样式表里有同一组值，改一处就要改另一处）。 */
+    const CARET_BASE_WIDTH_PX = 1.8
+    const CARET_TRAVEL_MS = 80
+    /** 镜像层要从 textarea 上抄的样式：影响字形宽度与折行位置的都在这里，少一条光标就会落到别的行。 */
+    const CARET_MIRRORED_PROPERTIES = [
+      'direction', 'font-family', 'font-size', 'font-size-adjust', 'font-stretch', 'font-style',
+      'font-variant', 'font-weight', 'font-feature-settings', 'font-variation-settings', 'font-kerning',
+      'letter-spacing', 'word-spacing', 'line-height', 'text-align', 'text-indent', 'text-transform',
+      'tab-size', 'white-space', 'word-break', 'overflow-wrap', 'hyphens',
+      'padding-top', 'padding-right', 'padding-bottom', 'padding-left',
+    ]
+
     /** 对齐到设备像素：只对齐 CSS 像素的话，容器落在半个像素上时 2px 的条照样糊。 */
     function snapToDevicePixel(value) {
       const ratio = window.devicePixelRatio
