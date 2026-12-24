@@ -18,14 +18,12 @@ by that ink colour.
 import os
 import sys
 import glob
-import shutil
 
 import numpy as np
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "assets", "weather")
-BACKUP = os.path.join(SRC, "_before-unify")
 OUT_PREVIEW = os.path.join(ROOT, "tools", "preview-after")
 
 CARD = {"dark": (23, 23, 23), "light": (253, 253, 253)}
@@ -93,10 +91,7 @@ def main_():
         s = strength(stem)
         for mode in ("light", "dark"):
             if cmd == "write":
-                if not os.path.isdir(BACKUP):
-                    os.makedirs(BACKUP)
-                    for p in glob.glob(os.path.join(SRC, "*.webp")):
-                        shutil.copy2(p, BACKUP)
+                # No backup copy here: the artwork as shipped lives in git history.
                 paint(s, mode).save(os.path.join(SRC, "%s-%s.webp" % (stem, mode)),
                                     "WEBP", lossless=True, quality=100, method=6)
             rows.append(dict(name="%s-%s" % (stem, mode), mode=mode, **report(s, mode)))
