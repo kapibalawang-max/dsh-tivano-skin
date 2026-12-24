@@ -368,12 +368,12 @@ body[data-tivano-skin] [data-composer-card] {
   backdrop-filter: blur(20px) saturate(1.5) brightness(1.02) !important;
   border: 0 !important;
   border-radius: 26px !important;
-  box-shadow: none !important;
+  box-shadow: var(--tv-glass-composer-shadow) !important;
 }
 
 body[data-tivano-skin] [data-composer-card]:focus-within {
   border-color: transparent !important;
-  box-shadow: none !important;
+  box-shadow: var(--tv-glass-composer-shadow) !important;
   outline: none !important;
 }
 
@@ -558,11 +558,13 @@ body[data-tivano-skin] [class*="_sidebarCol"] [data-row-key^="workspace:"] [clas
 
 body[data-tivano-skin] [class*="_sidebarCol"] [data-row-key^="workspace:"] [class*="_title"] {
   font-weight: 400;
+  color: var(--tv-ink);
 }
 
 body[data-tivano-skin] [class*="_sidebarCol"] [data-row-key^="workspace:"] [class*="_folder"] {
   display: inline-flex !important;
   order: 0;
+  color: var(--tv-accent);
 }
 
 body[data-tivano-skin] [class*="_sidebarCol"] [data-row-key^="workspace:"] [class*="_chevron"] {
@@ -588,6 +590,8 @@ body[data-tivano-skin] [data-row-key^="workspace:"] [class*="_folder"] > .tv-kub
   height: 16px;
   flex: none;
   overflow: visible;
+  --ki-c: var(--tv-accent);
+  color: var(--tv-accent);
 }
 
 /* ---------- icon buttons: circular hover and selected surfaces ---------- */
