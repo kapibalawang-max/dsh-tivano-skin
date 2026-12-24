@@ -445,12 +445,52 @@ body[data-tivano-skin] [data-composer-card] button[class$="_add"] svg {
 body[data-tivano-skin] [data-composer-card] button[class$="_primary"] {
   width: 26px !important;
   height: 26px !important;
-  border-radius: 999px !important;
-}
+  padding: 0;
+  border-radius: 9px;
+  background: linear-gradient(155deg, var(--tv-accent-hover), var(--tv-accent-fill) 68%);
+  color: var(--tv-accent-on);
+  box-shadow: inset 0 0 0 0.5px var(--tv-border), 0 1px 2px var(--tv-border);
+  transition: none;
 
-body[data-tivano-skin] [data-composer-card] button[class$="_primary"] svg {
-  width: 14px !important;
-  height: 14px !important;
+  & > svg {
+    width: 14px !important;
+    height: 14px !important;
+  }
+
+  /* The cut between the wings leaves the fold legible at 14px. */
+  @supports (d: path("M0 0H1")) {
+    & > svg[viewBox="0 0 16 16"]:not([class]) > path:only-child {
+      d: path("M1.1 6.7 13.45 1.1Q15.2.4 14.65 2.25L10.3 14.3Q9.8 15.7 8.95 14.5L6.45 10.1 11.4 4.65Q11.75 4.1 11.15 4.4L5.05 8.9 1.1 8.1Q-.45 7.55 1.1 6.7Z");
+      fill: currentColor;
+    }
+  }
+
+  @media (hover: hover) {
+    &:enabled:hover { background: var(--tv-primary-hover, var(--tv-accent-hover)); }
+  }
+
+  /* Stop can appear beside send, or in the same seat. */
+  &:has(> svg > rect:only-child) {
+    --tv-primary-hover: color-mix(in srgb, var(--tv-ink) 88%, var(--tv-canvas));
+    background: var(--tv-ink);
+    color: var(--tv-canvas);
+  }
+
+  &:disabled:not([data-sending]) {
+    background: var(--tv-hover);
+    color: var(--tv-ink-2);
+    box-shadow: none;
+    opacity: 1;
+  }
+
+  &:enabled:active {
+    box-shadow: inset 0 2px 4px var(--tv-border-strong);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--tv-ink);
+    outline-offset: 2px;
+  }
 }
 
 body[data-tivano-skin] [data-composer-card] button[class$="_trigger"],
