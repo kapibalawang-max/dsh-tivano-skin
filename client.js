@@ -575,6 +575,15 @@ body[data-tivano-skin] [class*="_sidebarCol"] [data-row-key^="workspace:"] [clas
   order: 3;
 }
 
+/* 当前会话：强调色浅底，和文件夹图标同色，尺寸不变。 */
+body[data-tivano-skin] [class*="_sidebarCol"] [class*="_sessionRow"][aria-selected="true"] {
+  background: var(--tv-accent-soft);
+
+  & [class*="_title"] {
+    color: var(--tv-ink);
+  }
+}
+
 body[data-tivano-skin] [class*="_sidebarCol"] [class*="_groupSection"] > [class*="_sessionRow"] {
   margin-left: 12px !important;
 }

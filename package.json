@@ -1,6 +1,6 @@
 {
   "name": "dsh-tivano-skin",
-  "version": "0.8.17",
+  "version": "0.8.18",
   "private": true,
   "type": "module",
   "description": "Tivano-inspired DSH skin: a rounded sidebar card on a shared near-black canvas, with light and dark palettes.",
