@@ -1570,7 +1570,7 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
     }
 
     function weatherPosterUrl(state, period, mode) {
-      return '/plugins/dsh-tivano-skin/assets/weather/' + state + '-' + period + '-' + mode + '.webp?v=1'
+      return '/plugins/dsh-tivano-skin/assets/weather/' + state + '-' + period + '-' + mode + '.webp?v=2'
     }
 
     function weatherAnimUrl(state, period, mode) {
