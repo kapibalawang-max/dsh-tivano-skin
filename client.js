@@ -887,8 +887,8 @@ body[data-tivano-skin] .tv-ctx button:focus-visible {
 body[data-tivano-skin] .tvp {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  max-width: 720px;
+  gap: 20px;
+  max-width: 640px;
   margin-inline: auto;
   padding: 4px 0 40px;
   box-sizing: border-box;
@@ -919,7 +919,7 @@ body[data-tivano-skin] .tvp-error {
 }
 
 body[data-tivano-skin] .tvp-card {
-  padding: 2px 20px;
+  padding: 2px 24px;
   box-sizing: border-box;
   border: 0.5px solid var(--tv-border);
   border-radius: 16px;
@@ -934,8 +934,8 @@ body[data-tivano-skin][data-tivano-appearance="dark"] .tvp-card {
 
 body[data-tivano-skin] .tvp-section-title {
   margin: 0;
-  padding: 16px 0 2px;
-  font-size: 13px;
+  padding: 18px 0 4px;
+  font-size: 12px;
   font-weight: 600;
   line-height: 20px;
   letter-spacing: 0.01em;
@@ -943,12 +943,12 @@ body[data-tivano-skin] .tvp-section-title {
 }
 
 body[data-tivano-skin] .tvp-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 248px;
   align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  min-height: 56px;
-  padding: 12px 0;
+  gap: 24px;
+  min-height: 60px;
+  padding: 14px 0;
   box-sizing: border-box;
 }
 
@@ -961,8 +961,7 @@ body[data-tivano-skin] .tvp-row:last-child {
 }
 
 body[data-tivano-skin] .tvp-row-stack {
-  flex-direction: column;
-  align-items: stretch;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
 
@@ -977,11 +976,12 @@ body[data-tivano-skin] .tvp-name { color: var(--dsw-alias-label-primary); font-w
 body[data-tivano-skin] .tvp-desc { font-size: 12px; line-height: 17px; color: var(--dsw-alias-label-tertiary); }
 
 /* range: thin track, accent fill, soft thumb */
-body[data-tivano-skin] .tvp-range-wrap { display: flex; align-items: center; gap: 12px; flex: none; margin-left: auto; }
+body[data-tivano-skin] .tvp-range-wrap { display: flex; align-items: center; gap: 12px; width: 248px; }
 body[data-tivano-skin] .tvp-range {
   -webkit-appearance: none;
   appearance: none;
-  width: 200px;
+  flex: 1;
+  min-width: 0;
   height: 20px;
   margin: 0;
   padding: 0;
@@ -1018,9 +1018,10 @@ body[data-tivano-skin] .tvp-range::-moz-range-thumb {
   background: #fff;
   box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.14), 0 1px 3px rgb(0 0 0 / 0.18);
 }
-body[data-tivano-skin] .tvp-range-short { width: 160px; }
+body[data-tivano-skin] .tvp-range-short { width: auto; }
 body[data-tivano-skin] .tvp-value {
-  min-width: 40px;
+  width: 44px;
+  flex: none;
   text-align: right;
   font-size: 12px;
   font-weight: 500;
@@ -1030,17 +1031,19 @@ body[data-tivano-skin] .tvp-value {
 
 /* segmented control */
 body[data-tivano-skin] .tvp-seg {
-  display: inline-flex;
+  display: flex;
   gap: 2px;
   padding: 3px;
   border-radius: 10px;
   background: var(--tv-layer-2);
-  flex: none;
+  width: 248px;
+  box-sizing: border-box;
 }
 body[data-tivano-skin] .tvp-seg button {
-  min-width: 64px;
-  height: 28px;
-  padding: 0 10px;
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  padding: 0 6px;
   border: 0;
   border-radius: 7px;
   background: transparent;
