@@ -579,6 +579,15 @@ body[data-tivano-skin] [class*="_sidebarCol"] [data-row-key^="workspace:"] [clas
   color: var(--tv-ink-2);
 }
 
+body[data-tivano-skin] [class*="_sidebarCol"] [data-row-key^="workspace:"][aria-expanded="true"] [class*="_folder"] {
+  color: var(--tv-accent-ink);
+}
+
+body[data-tivano-skin] [class*="_sidebarCol"] [data-row-key^="workspace:"][aria-expanded="true"] [class*="_folder"] > .tv-kubai-folder {
+  --ki-c: var(--tv-accent-ink);
+  color: var(--tv-accent-ink);
+}
+
 body[data-tivano-skin] [class*="_sidebarCol"] [data-row-key^="workspace:"] [class*="_chevron"] {
   display: none !important;
 }
