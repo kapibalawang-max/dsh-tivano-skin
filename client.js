@@ -414,11 +414,11 @@ body[data-tivano-skin] [class*="_hero"] [data-composer-card] [data-composer-inpu
   min-height: 46px !important;
 }
 
-/* ---------- new-session home: no brand row, composer pinned to the bottom ---------- */
+/* ---------- new-session home: brand mark and preview badge gone, own headline instead, composer pinned to the bottom ---------- */
 body[data-tivano-skin] [class*="_root"][data-phase="hero"] [class$="_fishHitbox"],
-body[data-tivano-skin] [class*="_root"][data-phase="hero"] [class$="_titleGroup"],
-body[data-tivano-skin] [class*="_root"][data-phase="hero"] [class$="_headline"],
-body[data-tivano-skin] [class*="_embeddedBody"][data-content-phase="hero"] [class$="_headline"] {
+body[data-tivano-skin] [class*="_root"][data-phase="hero"] [class$="_previewBadge"],
+body[data-tivano-skin] [class*="_embeddedBody"][data-content-phase="hero"] [class$="_fishHitbox"],
+body[data-tivano-skin] [class*="_embeddedBody"][data-content-phase="hero"] [class$="_previewBadge"] {
   display: none !important;
 }
 
@@ -3381,10 +3381,27 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
         if ((layoutDirty || dirtyRows.size) && !layoutFrame) layoutFrame = window.requestAnimationFrame(runLayout)
       })
       layout.observe(document.body, { subtree: true, childList: true, attributeFilter: ['data-conversation-session', 'aria-label', 'aria-expanded'] })
+      const HERO_HEADLINE = '今天想做点什么？'
+      const heroText = new WeakMap()
+      const syncHeroLine = () => {
+        for (const el of document.querySelectorAll('[class$="_titleGroup"]')) {
+          const span = el.firstElementChild
+          if (span === null) continue
+          const seen = heroText.get(span)
+          if (seen === HERO_HEADLINE) continue
+          if (seen !== undefined && span.textContent !== seen) continue
+          heroText.set(span, HERO_HEADLINE)
+          span.textContent = HERO_HEADLINE
+        }
+      }
+      syncHeroLine()
+      const heroWatch = new MutationObserver(syncHeroLine)
+      heroWatch.observe(document.body, { subtree: true, childList: true, characterData: true })
       return () => {
         skinMounted = false
         ++wallpaperAttempt
         layout.disconnect()
+        heroWatch.disconnect()
         dirtyRows.clear()
         document.querySelectorAll('.tv-kubai-folder').forEach(el => {
           if (el.__tvFolderRaf) window.cancelAnimationFrame(el.__tvFolderRaf)
