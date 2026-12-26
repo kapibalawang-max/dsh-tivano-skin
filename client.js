@@ -590,10 +590,11 @@ body[data-tivano-skin] [data-composer-card] button[class$="_trigger"] svg[class$
 }
 
 /* ---------- workspace directories: grouped sections (目录分组) ---------- */
+/* 分组之间不用任何线，只靠留白分开。 */
 body[data-tivano-skin] [class*="_sidebarCol"] [class*="_groupSection"] + [class*="_groupSection"] {
-  margin-top: 8px !important;
-  padding-top: 8px !important;
-  border-top: 0.5px solid var(--tv-border) !important;
+  margin-top: 2px !important;
+  padding-top: 2px !important;
+  border-top: 0 !important;
 }
 
 body[data-tivano-skin] [class*="_sidebarCol"] [data-row-key^="workspace:"] [class*="_projectText"] {
