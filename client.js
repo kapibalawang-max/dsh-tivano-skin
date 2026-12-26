@@ -414,6 +414,24 @@ body[data-tivano-skin] [class*="_hero"] [data-composer-card] [data-composer-inpu
   min-height: 46px !important;
 }
 
+/* ---------- new-session home: no brand row, composer pinned to the bottom ---------- */
+body[data-tivano-skin] [class*="_root"][data-phase="hero"] [class$="_fishHitbox"],
+body[data-tivano-skin] [class*="_root"][data-phase="hero"] [class$="_titleGroup"],
+body[data-tivano-skin] [class*="_root"][data-phase="hero"] [class$="_headline"],
+body[data-tivano-skin] [class*="_embeddedBody"][data-content-phase="hero"] [class$="_headline"] {
+  display: none !important;
+}
+
+body[data-tivano-skin] [class*="_root"][data-phase="hero"] [class$="_scrollBody"],
+body[data-tivano-skin] [class*="_embeddedBody"][data-content-phase="hero"] [class$="_scrollBody"] {
+  justify-content: flex-end !important;
+}
+
+body[data-tivano-skin] [class*="_root"][data-phase="hero"] [class$="_composerHero"],
+body[data-tivano-skin] [class*="_embeddedBody"][data-content-phase="hero"] [class$="_composerHero"] {
+  padding-bottom: 16px !important;
+}
+
 body[data-tivano-skin] [data-composer-card] [class*="_placeholder"] {
   inset: 2px 8px auto 14px !important;
 }
