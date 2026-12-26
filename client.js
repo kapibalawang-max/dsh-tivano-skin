@@ -427,6 +427,20 @@ body[data-tivano-skin] [class*="_embeddedBody"][data-content-phase="hero"] [clas
   justify-content: flex-end !important;
 }
 
+body[data-tivano-skin] [class*="_root"][data-phase="hero"] [class$="_scrollBody"],
+body[data-tivano-skin] [class*="_embeddedBody"][data-content-phase="hero"] [class$="_scrollBody"] {
+  position: relative !important;
+}
+
+body[data-tivano-skin] [class*="_root"][data-phase="hero"] [class$="_headline"],
+body[data-tivano-skin] [class*="_embeddedBody"][data-content-phase="hero"] [class$="_headline"] {
+  position: absolute !important;
+  inset: 0 !important;
+  margin: auto !important;
+  height: fit-content !important;
+  pointer-events: none !important;
+}
+
 body[data-tivano-skin] [class*="_root"][data-phase="hero"] [class$="_composerHero"],
 body[data-tivano-skin] [class*="_embeddedBody"][data-content-phase="hero"] [class$="_composerHero"] {
   padding-bottom: 16px !important;
