@@ -671,12 +671,12 @@ body[data-tivano-skin] [class*="_sidebarCol"] [class*="_flatList"] .tv-flat-badg
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  width: 18px;
-  height: 18px;
-  margin-right: 6px;
-  border-radius: 5px;
-  background: var(--tv-accent-fill);
-  color: var(--tv-accent-on);
+  width: 16px;
+  height: 16px;
+  margin-right: 5px;
+  border-radius: 4px;
+  background: var(--tv-badge-bg, var(--tv-accent-fill));
+  color: var(--tv-badge-fg, var(--tv-accent-on));
   font-size: 12px;
   font-weight: 600;
   line-height: 1;
@@ -2184,7 +2184,10 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
       setAttr(ATTR, '')
       const appearance = resolveAppearance()
       const appearanceChanged = body.getAttribute('data-tivano-appearance') !== appearance
-      if (appearanceChanged) body.setAttribute('data-tivano-appearance', appearance)
+      if (appearanceChanged) {
+        body.setAttribute('data-tivano-appearance', appearance)
+        scheduleFlatBadges()
+      }
       setAttr('data-tivano-accent', settings.accent || 'system')
       setAttr('data-tivano-nav', settings.nav === false ? 'off' : 'on')
       setAttr('data-tivano-idle-dot', settings.idleDot === false ? 'off' : 'on')
@@ -3296,24 +3299,48 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
       fontTracked.clear()
     }
 
-    function workspaceBadgeChar(sessionId) {
+    function workspaceBadgeInfo(sessionId) {
       let name = ''
+      let seed = ''
       try {
         const snap = workspacesService?.list?.getSnapshot?.()
         const items = snap && Array.isArray(snap.items) ? snap.items : []
         const ws = items.find(item => Array.isArray(item.sessionIds) && item.sessionIds.includes(sessionId))
-        if (ws) name = (ws.title || '').trim() || String(ws.path || '')
+        if (ws) {
+          name = (ws.title || '').trim() || String(ws.path || '')
+          seed = String(ws.workspaceId || '') || name
+        }
       } catch {}
       if (!name) {
         try {
           const summary = sessionsService?.list?.getSnapshot?.()?.byId?.[sessionId]
           const cwd = summary && (summary.cwd || summary.projectionValues?.workingDirectory)
-          if (cwd) name = String(cwd).split(/[\\/]/).filter(Boolean).pop() || ''
+          if (cwd) {
+            name = String(cwd).split(/[\\/]/).filter(Boolean).pop() || ''
+            seed = String(cwd)
+          }
         } catch {}
       }
-      if (!name) return ''
+      if (!name) return null
       const ch = Array.from(name)[0] || ''
-      return ch.toUpperCase()
+      if (!ch) return null
+      return { ch: ch.toUpperCase(), seed: seed || name }
+    }
+
+    function badgePalette(seed) {
+      let hash = 0
+      for (let i = 0; i < seed.length; i++) hash = (hash * 31 + seed.charCodeAt(i)) >>> 0
+      const accent = ACCENTS[hash % ACCENTS.length] || ACCENTS[0]
+      const bg = resolveAppearance() === 'dark' ? accent.dark : accent.light
+      const m = String(bg).match(/\d+(?:\.\d+)?/g) || []
+      const c = m.slice(0, 3).map(Number)
+      if (c.length < 3) return { bg, fg: 'rgb(255 255 255)' }
+      const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4) }
+      const lum = arr => 0.2126 * f(arr[0]) + 0.7152 * f(arr[1]) + 0.0722 * f(arr[2])
+      const l = lum(c)
+      const ink = lum([22, 24, 28])
+      const fg = (l + 0.05) / (ink + 0.05) >= 1.05 / (l + 0.05) ? 'rgb(22 24 28)' : 'rgb(255 255 255)'
+      return { bg, fg }
     }
 
     function syncFlatBadges() {
@@ -3328,8 +3355,8 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
           continue
         }
         const key = row.getAttribute('data-row-key') || ''
-        const ch = workspaceBadgeChar(key.slice('session:'.length))
-        if (!ch) {
+        const info = workspaceBadgeInfo(key.slice('session:'.length))
+        if (!info) {
           if (existing) existing.remove()
           continue
         }
@@ -3339,7 +3366,10 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
           badge.className = 'tv-flat-badge'
           badge.setAttribute('aria-hidden', 'true')
         }
-        if (badge.textContent !== ch) badge.textContent = ch
+        if (badge.textContent !== info.ch) badge.textContent = info.ch
+        const colors = badgePalette(info.seed)
+        if (badge.style.getPropertyValue('--tv-badge-bg') !== colors.bg) badge.style.setProperty('--tv-badge-bg', colors.bg)
+        if (badge.style.getPropertyValue('--tv-badge-fg') !== colors.fg) badge.style.setProperty('--tv-badge-fg', colors.fg)
         if (row.firstElementChild !== badge) row.insertBefore(badge, row.firstChild)
       }
     }
