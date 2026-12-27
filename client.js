@@ -656,7 +656,8 @@ body[data-tivano-skin] [class*="_sidebarCol"] [class*="_sessionRow"] [class*="_s
   color: var(--tv-accent);
 }
 
-body[data-tivano-skin][data-tivano-idle-dot="off"] .tv-idle-dot {
+body[data-tivano-skin][data-tivano-idle-dot="off"] .tv-idle-dot,
+body[data-tivano-skin] [class*="_sidebarCol"] [class*="_sessionRow"]:has([data-state]) .tv-idle-dot {
   display: none;
 }
 
