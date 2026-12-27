@@ -647,9 +647,13 @@ body[data-tivano-skin] [class*="_sidebarCol"] [class*="_sessionRow"] .tv-idle-do
   box-sizing: border-box;
   width: 6px;
   height: 6px;
-  border: 1px solid var(--tv-ink-3);
+  border: 1px solid var(--tv-accent);
   border-radius: 50%;
-  opacity: 0.6;
+  opacity: 0.85;
+}
+
+body[data-tivano-skin] [class*="_sidebarCol"] [class*="_sessionRow"] [class*="_spinner"][data-state="ongoing"] {
+  color: var(--tv-accent);
 }
 
 body[data-tivano-skin][data-tivano-idle-dot="off"] .tv-idle-dot {
