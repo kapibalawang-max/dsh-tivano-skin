@@ -656,9 +656,7 @@ body[data-tivano-skin] [class*="_sidebarCol"] [class*="_sessionRow"] [class*="_s
   color: var(--tv-accent);
 }
 
-body[data-tivano-skin][data-tivano-idle-dot="off"] .tv-idle-dot,
-body[data-tivano-skin] [class*="_sidebarCol"] [class*="_sessionRow"]:has([data-state]) .tv-idle-dot,
-body[data-tivano-skin] [class*="_sidebarCol"] [class*="_sessionRow"] [data-slot="sidebar.session.row.leading"]:has(> [data-slot-item]:not(:empty):not(:has(.tv-idle-dot))) .tv-idle-dot {
+body[data-tivano-skin][data-tivano-idle-dot="off"] .tv-idle-dot {
   display: none;
 }
 
@@ -1699,7 +1697,23 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
     }
 
     function IdleDot() {
-      return h('span', { className: 'tv-idle-dot', 'aria-hidden': 'true' })
+      const [occupied, setOccupied] = React.useState(false)
+      const ref = React.useRef(null)
+      React.useEffect(() => {
+        const el = ref.current
+        const row = el && el.closest('[data-row-key^="session:"]')
+        if (!row) return
+        // 同一行里已有宿主状态点或定时任务时钟时，不再显示空闲圆点。
+        const measure = () => {
+          setOccupied(!!row.querySelector('[data-session-schedule-mark], [data-state]'))
+        }
+        measure()
+        const observer = new MutationObserver(measure)
+        observer.observe(row, { childList: true, subtree: true })
+        return () => observer.disconnect()
+      }, [])
+      if (occupied) return null
+      return h('span', { ref, className: 'tv-idle-dot', 'aria-hidden': 'true' })
     }
 
     function cleanupWeatherVideo(video) {
