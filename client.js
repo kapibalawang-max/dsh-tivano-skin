@@ -21,6 +21,7 @@ window.__ModuleLoader__.load({
       { id: 'claude', name: '珊瑚红', light: 'rgb(181 101 74)', dark: 'rgb(206 126 100)' },
       { id: 'ayu', name: '蜂蜜黄', light: 'rgb(201 138 18)', dark: 'rgb(230 180 80)' },
     ]
+    const DIR_PRESET_COLORS = ['#e5484d', '#f76b15', '#e5a000', '#46a758', '#12a594', '#0091ff', '#3e63dd', '#8e4ec6', '#d6409f', '#8d6e63']
     let settings = loadSettings()
     let weatherEl = null
     let weatherTimer = null
@@ -1252,10 +1253,15 @@ body[data-tivano-skin] .tvp-swatch[aria-checked="true"] svg { opacity: 1; }
 /* 目录右键菜单里的颜色选择 */
 body[data-tivano-skin] .tv-cmenu-colors {
   display: flex;
-  align-items: center;
+  flex-direction: column;
   gap: 8px;
   padding: 8px 10px 10px;
   box-sizing: border-box;
+}
+body[data-tivano-skin] .tv-cmenu-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 body[data-tivano-skin] .tv-cmenu-title {
   flex: 1;
@@ -1285,6 +1291,23 @@ body[data-tivano-skin] .tv-cmenu-auto {
   font-size: 12px;
   line-height: 21px;
   cursor: pointer;
+}
+body[data-tivano-skin] .tv-cmenu-presets {
+  display: grid;
+  grid-template-columns: repeat(5, 16px);
+  gap: 6px;
+}
+body[data-tivano-skin] .tv-cmenu-preset {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  box-shadow: inset 0 0 0 0.5px rgb(0 0 0 / 0.12);
+}
+body[data-tivano-skin] .tv-cmenu-preset[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 0.5px rgb(0 0 0 / 0.12), 0 0 0 2px var(--tv-card), 0 0 0 3.5px var(--tv-accent);
 }
 
 /* wallpaper */
@@ -1813,20 +1836,32 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
         return true
       }
       return h('div', { className: 'tv-cmenu-colors', role: 'group', 'aria-label': '目录颜色' },
-        h('span', { className: 'tv-cmenu-title' }, '目录颜色'),
-        current ? h('button', {
-          type: 'button',
-          className: 'tv-cmenu-auto',
-          onClick: () => { if (!setWorkspaceColor(workspaceId, '')) return; setCurrent(''); close() },
-        }, '自动') : null,
-        h('input', {
-          type: 'color',
-          className: 'tv-cmenu-picker',
-          'aria-label': '目录颜色',
-          value: current || autoHex,
-          onInput: event => { pick(event.target.value) },
-          onChange: event => { if (pick(event.target.value)) close() },
-        }))
+        h('div', { className: 'tv-cmenu-head' },
+          h('span', { className: 'tv-cmenu-title' }, '目录颜色'),
+          current ? h('button', {
+            type: 'button',
+            className: 'tv-cmenu-auto',
+            onClick: () => { if (!setWorkspaceColor(workspaceId, '')) return; setCurrent(''); close() },
+          }, '自动') : null,
+          h('input', {
+            type: 'color',
+            className: 'tv-cmenu-picker',
+            'aria-label': '自定义颜色',
+            value: current || autoHex,
+            onInput: event => { pick(event.target.value) },
+            onChange: event => { if (pick(event.target.value)) close() },
+          })),
+        h('div', { className: 'tv-cmenu-presets' },
+          DIR_PRESET_COLORS.map(color => h('button', {
+            key: color,
+            type: 'button',
+            className: 'tv-cmenu-preset',
+            'aria-label': color,
+            title: color,
+            'aria-pressed': current === color ? 'true' : 'false',
+            style: { background: color },
+            onClick: () => { if (pick(color)) close() },
+          }))))
     }
 
     function IdleDot() {
