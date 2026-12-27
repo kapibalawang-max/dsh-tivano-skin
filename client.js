@@ -167,11 +167,9 @@ ${ACCENTS.map(({ id, light, dark }) => {
   const l = onColors(light), d = onColors(dark)
   return `
 body[data-tivano-skin][data-tivano-accent="${id}"],
-body[data-tivano-skin] .tvp-swatch[data-accent="${id}"],
-body[data-tivano-skin] .tvp-dir-dot[data-accent="${id}"] { --tv-accent: ${light}; --tv-accent-on: ${l.on}; --tv-accent-fill: ${l.fill}; --tv-accent-hover: ${l.hover}; }
+body[data-tivano-skin] .tvp-swatch[data-accent="${id}"] { --tv-accent: ${light}; --tv-accent-on: ${l.on}; --tv-accent-fill: ${l.fill}; --tv-accent-hover: ${l.hover}; }
 body[data-tivano-skin][data-tivano-appearance="dark"][data-tivano-accent="${id}"],
-body[data-tivano-skin][data-tivano-appearance="dark"] .tvp-swatch[data-accent="${id}"],
-body[data-tivano-skin][data-tivano-appearance="dark"] .tvp-dir-dot[data-accent="${id}"] { --tv-accent: ${dark}; --tv-accent-on: ${d.on}; --tv-accent-fill: ${d.fill}; --tv-accent-hover: ${d.hover}; }
+body[data-tivano-skin][data-tivano-appearance="dark"] .tvp-swatch[data-accent="${id}"] { --tv-accent: ${dark}; --tv-accent-on: ${d.on}; --tv-accent-fill: ${d.fill}; --tv-accent-hover: ${d.hover}; }
 `
 }).join('')}
 
@@ -1247,39 +1245,24 @@ body[data-tivano-skin] .tvp-swatch[aria-checked="true"] {
 }
 body[data-tivano-skin] .tvp-swatch[aria-checked="true"] svg { opacity: 1; }
 
-/* 目录颜色 */
-body[data-tivano-skin] .tvp-dirs {
+/* 目录右键菜单里的颜色选择 */
+body[data-tivano-skin] .tv-cmenu-colors {
   display: flex;
-  flex-direction: column;
-}
-body[data-tivano-skin] .tvp-dir {
-  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
-  min-height: 36px;
-  padding: 4px 0;
+  gap: 8px;
+  max-width: 212px;
+  padding: 8px 10px 10px;
   box-sizing: border-box;
 }
-body[data-tivano-skin] .tvp-dir + .tvp-dir {
-  border-top: 0.5px solid var(--tv-border);
-}
-body[data-tivano-skin] .tvp-dir-name {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+body[data-tivano-skin] .tv-cmenu-title {
+  flex-basis: 100%;
+  margin-bottom: 2px;
   font-size: 12px;
-  line-height: 18px;
-  color: var(--dsw-alias-label-primary);
+  line-height: 16px;
+  color: var(--dsw-alias-label-secondary);
 }
-body[data-tivano-skin] .tvp-dir-colors {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-body[data-tivano-skin] .tvp-dir-auto {
+body[data-tivano-skin] .tv-cmenu-auto {
   height: 20px;
   padding: 0 7px;
   border: 0.5px solid var(--tv-border-strong);
@@ -1291,21 +1274,20 @@ body[data-tivano-skin] .tvp-dir-auto {
   line-height: 19px;
   cursor: pointer;
 }
-body[data-tivano-skin] .tvp-dir-auto[aria-checked="true"] {
+body[data-tivano-skin] .tv-cmenu-auto[aria-checked="true"] {
   background: var(--tv-layer-2);
   color: var(--dsw-alias-label-primary);
 }
-body[data-tivano-skin] .tvp-dir-dot {
-  width: 18px;
-  height: 18px;
+body[data-tivano-skin] .tv-cmenu-dot {
+  width: 20px;
+  height: 20px;
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: var(--tv-accent);
   cursor: pointer;
   box-shadow: inset 0 0 0 0.5px rgb(0 0 0 / 0.12);
 }
-body[data-tivano-skin] .tvp-dir-dot[aria-checked="true"] {
+body[data-tivano-skin] .tv-cmenu-dot[aria-checked="true"] {
   box-shadow: inset 0 0 0 0.5px rgb(0 0 0 / 0.12), 0 0 0 2px var(--tv-card), 0 0 0 3.5px var(--tv-accent);
 }
 
@@ -1781,6 +1763,54 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
         }
       }, [sessionId, turn, reason, awaiting])
       return null
+    }
+
+    function setWorkspaceColor(key, id) {
+      const dirColors = { ...(settings.dirColors && typeof settings.dirColors === 'object' ? settings.dirColors : {}) }
+      if (id) dirColors[key] = id
+      else delete dirColors[key]
+      const candidate = { ...settings, dirColors }
+      try {
+        const { legacyWallpaper, ...rest } = candidate
+        writeSettings(rest)
+      } catch {
+        return false
+      }
+      settings = candidate
+      scheduleFlatBadges()
+      return true
+    }
+
+    function WorkspaceColorMenu({ target, dismiss }) {
+      const workspaceId = target && target.kind === 'workspace' && target.value ? String(target.value.workspaceId || '') : ''
+      const [current, setCurrent] = React.useState(() => (settings.dirColors && workspaceId && settings.dirColors[workspaceId]) || '')
+      if (!workspaceId) return null
+      const dark = resolveAppearance() === 'dark'
+      const pick = id => {
+        if (!setWorkspaceColor(workspaceId, id)) return
+        setCurrent(id)
+        if (typeof dismiss === 'function') dismiss()
+      }
+      return h('div', { className: 'tv-cmenu-colors', role: 'group', 'aria-label': '目录颜色' },
+        h('span', { className: 'tv-cmenu-title' }, '目录颜色'),
+        h('button', {
+          type: 'button',
+          role: 'radio',
+          'aria-checked': current === '' ? 'true' : 'false',
+          className: 'tv-cmenu-auto',
+          onClick: () => pick(''),
+        }, '自动'),
+        ACCENTS.map(accent => h('button', {
+          key: accent.id,
+          type: 'button',
+          role: 'radio',
+          'aria-checked': current === accent.id ? 'true' : 'false',
+          'aria-label': accent.name,
+          title: accent.name,
+          className: 'tv-cmenu-dot',
+          style: { background: dark ? accent.dark : accent.light },
+          onClick: () => pick(accent.id),
+        })))
     }
 
     function IdleDot() {
@@ -2398,7 +2428,6 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
         settings = candidate
         if ('motion' in next) syncMotion()
         if ('weather' in next) ensureWeather()
-        if ('dirColors' in next) scheduleFlatBadges()
         setState(settings)
         if ('appearance' in next || 'accent' in next || 'transparency' in next || 'nav' in next || 'idleDot' in next || 'width' in next || 'wallpaper' in next || 'motion' in next || 'fontSize' in next || 'caret' in next || preview) applyAll()
       }
@@ -2446,20 +2475,6 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
           'aria-pressed': value === id ? 'true' : 'false',
           onClick: () => onPick(id),
         }, text)))
-      let dirs = []
-      try {
-        const snap = workspacesService?.list?.getSnapshot?.()
-        const items = snap && Array.isArray(snap.items) ? snap.items : []
-        dirs = items
-          .map(item => ({ key: String(item.workspaceId || ''), name: (item.title || '').trim() || String(item.path || '') }))
-          .filter(item => item.key && item.name)
-      } catch {}
-      const setDirColor = (key, id) => {
-        const next = { ...(settings.dirColors && typeof settings.dirColors === 'object' ? settings.dirColors : {}) }
-        if (id) next[key] = id
-        else delete next[key]
-        patch({ dirColors: next })
-      }
       return h('div', { className: 'tvp' },
         h('h2', { className: 'tvp-title' }, 'Tivano'),
         error && h('div', { className: 'tvp-error', role: 'alert' }, error),
@@ -2569,31 +2584,6 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
               h('span', { className: 'tvp-name' }, '空闲圆点'),
               h('span', { className: 'tvp-desc' }, '空闲的会话前显示圆点')),
             seg('空闲圆点', [['on', '显示'], ['off', '隐藏']], state.idleDot !== false ? 'on' : 'off', id => patch({ idleDot: id === 'on' }))),
-          dirs.length > 0 && h('div', { className: 'tvp-row tvp-row-stack' },
-            h('div', { className: 'tvp-label' },
-              h('span', { className: 'tvp-name' }, '目录颜色'),
-              h('span', { className: 'tvp-desc' }, '单列表里目录短竖线的颜色')),
-            h('div', { className: 'tvp-dirs' },
-              dirs.map(dir => {
-                const current = (state.dirColors && state.dirColors[dir.key]) || ''
-                return h('div', { className: 'tvp-dir', key: dir.key },
-                  h('span', { className: 'tvp-dir-name', title: dir.name }, dir.name),
-                  h('div', { className: 'tvp-dir-colors', role: 'radiogroup', 'aria-label': dir.name + ' 的颜色' },
-                    h('button', {
-                      type: 'button', role: 'radio',
-                      'aria-checked': current === '' ? 'true' : 'false',
-                      className: 'tvp-dir-auto', title: '自动配色',
-                      onClick: () => setDirColor(dir.key, ''),
-                    }, '自动'),
-                    ACCENTS.map(accent => h('button', {
-                      key: accent.id, type: 'button', role: 'radio',
-                      'aria-checked': current === accent.id ? 'true' : 'false',
-                      'aria-label': accent.name, title: accent.name,
-                      className: 'tvp-dir-dot',
-                      'data-accent': accent.id,
-                      onClick: () => setDirColor(dir.key, accent.id),
-                    }))))
-              }))),
           h('div', { className: 'tvp-row' },
             h('div', { className: 'tvp-label' },
               h('span', { className: 'tvp-name' }, '侧栏天气窗'),
@@ -3716,6 +3706,9 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
           ctx.slots.inject('sidebar.session.row.leading', () => ctx.slots.register({
             name: 'sidebar.session.row.leading', id: 'dsh-tivano-idle-dot', order: 18,
           }, IdleDot))
+          ctx.slots.inject('contextMenu.content', () => ctx.slots.register({
+            name: 'contextMenu.content', key: 'workspace',
+          }, WorkspaceColorMenu))
           ctx.slots.inject('settings.section', () => ctx.slots.register({
             name: 'settings.section',
             id: 'dsh-tivano-skin',
