@@ -658,7 +658,7 @@ body[data-tivano-skin] [class*="_sidebarCol"] [class*="_sessionRow"] [class*="_s
 
 body[data-tivano-skin][data-tivano-idle-dot="off"] .tv-idle-dot,
 body[data-tivano-skin] [class*="_sidebarCol"] [class*="_sessionRow"]:has([data-state]) .tv-idle-dot,
-body[data-tivano-skin] [class*="_sidebarCol"] [class*="_sessionRow"] [data-slot="sidebar.session.row.leading"]:has(> [data-slot-item] ~ [data-slot-item]) .tv-idle-dot {
+body[data-tivano-skin] [class*="_sidebarCol"] [class*="_sessionRow"] [data-slot="sidebar.session.row.leading"]:has(> [data-slot-item]:not(:empty):not(:has(.tv-idle-dot))) .tv-idle-dot {
   display: none;
 }
 
