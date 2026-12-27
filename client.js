@@ -658,6 +658,38 @@ body[data-tivano-skin] [data-row-key^="workspace:"] [class*="_folder"] > .tv-kub
   color: var(--tv-ink-2);
 }
 
+body[data-tivano-skin] [data-row-key^="workspace:"] .tv-kubai-folder-card,
+body[data-tivano-skin] [data-row-key^="workspace:"] .tv-kubai-folder-front {
+  transition: transform 250ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body[data-tivano-skin] [data-row-key^="workspace:"] .tv-kubai-folder-card {
+  transform: translate(7px, 9px);
+  transform-box: view-box;
+  transform-origin: 0 0;
+}
+
+body[data-tivano-skin] [data-row-key^="workspace:"] .tv-kubai-folder-front {
+  transform: translate(0px, 0px) skewX(0deg);
+  transform-box: view-box;
+  transform-origin: 2px 22px;
+}
+
+body[data-tivano-skin] [data-row-key^="workspace:"][aria-expanded="true"] .tv-kubai-folder-card {
+  transform: translate(8px, 1px) scaleX(0.8);
+}
+
+body[data-tivano-skin] [data-row-key^="workspace:"][aria-expanded="true"] .tv-kubai-folder-front {
+  transform: translate(0px, 3px) skewX(-6deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body[data-tivano-skin] [data-row-key^="workspace:"] .tv-kubai-folder-card,
+  body[data-tivano-skin] [data-row-key^="workspace:"] .tv-kubai-folder-front {
+    transition: none;
+  }
+}
+
 /* ---------- icon buttons: circular hover and selected surfaces ---------- */
 body[data-tivano-skin] [class*="_iconButton"],
 body[data-tivano-skin] [class*="_panelEntry"],
@@ -1540,7 +1572,7 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
 `
 
 
-    const FOLDER_ICON_MARKUP = `<defs><linearGradient id="__K__lo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#74DB9A"/><stop offset="0.943" stop-color="#5DD589"/><stop offset="0.943" stop-color="#1FB355"/><stop offset="1" stop-color="#7ADC9E"/></linearGradient><linearGradient id="__K__up" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#BEEECF"/><stop offset="0.933" stop-color="#9BE5B6"/><stop offset="0.933" stop-color="#67D791"/><stop offset="1" stop-color="#7ADC9E"/></linearGradient><filter id="__K__sh" x="-22" y="-22" width="66" height="66" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/><feOffset dy="2"/><feGaussianBlur stdDeviation="2"/><feComposite in2="hardAlpha" operator="out"/><feColorMatrix type="matrix" values="0 0 0 0 0.4118 0 0 0 0 0.8471 0 0 0 0 0.5725 0 0 0 0.21 0" result="col"/><feBlend in="col" in2="SourceGraphic" mode="normal" result="shadow"/><feBlend in="SourceGraphic" in2="shadow" mode="normal"/></filter><filter id="__K__hi" x="-22" y="-22" width="66" height="66" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="a"/><feOffset in="a" dy="0.7"/><feGaussianBlur stdDeviation="0.35"/><feComposite in2="a" operator="arithmetic" k2="-1" k3="1"/><feColorMatrix type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.5 0" result="hl"/><feBlend in="hl" in2="SourceGraphic" mode="overlay"/></filter><mask id="__K__m0" maskUnits="userSpaceOnUse" x="-40" y="-40" width="111" height="109"><rect x="-40" y="-40" width="111" height="109" fill="#fff"/><path d="M4 4.2Q4 2 6.2 2L9.8 2Q11.2 2 12.19 2.99L13.21 4.01Q14.2 5 15.6 5L24.8 5Q27 5 27 7.2L27 20.8Q27 23 24.8 23L6.2 23Q4 23 4 20.8Z" fill="#000"/></mask><mask id="__K__m1" maskUnits="userSpaceOnUse" x="-40" y="-40" width="111" height="109"><rect x="-40" y="-40" width="111" height="109" fill="#fff"/><path d="M4 7.2Q4 5 6.2 5L24.8 5Q27 5 27 7.2L27 20.8Q27 23 24.8 23L6.2 23Q4 23 4 20.8Z" fill="#000"/></mask></defs><path d="M4 4.2Q4 2 6.2 2L9.8 2Q11.2 2 12.19 2.99L13.21 4.01Q14.2 5 15.6 5L24.8 5Q27 5 27 7.2L27 20.8Q27 23 24.8 23L6.2 23Q4 23 4 20.8Z" fill="none" stroke-width="1" stroke="url(#__K__lo)"/><g filter="url(#__K__sh)"><path fill="url(#__K__lo)" d="M4 4.2Q4 2 6.2 2L9.8 2Q11.2 2 12.19 2.99L13.21 4.01Q14.2 5 15.6 5L24.8 5Q27 5 27 7.2L27 20.8Q27 23 24.8 23L6.2 23Q4 23 4 20.8Z"/></g><path d="M4 4.2Q4 2 6.2 2L9.8 2Q11.2 2 12.19 2.99L13.21 4.01Q14.2 5 15.6 5L24.8 5Q27 5 27 7.2L27 20.8Q27 23 24.8 23L6.2 23Q4 23 4 20.8Z" mask="url(#__K__m0)" fill="none" stroke-width="2" stroke="#22C55E"/><path d="M4 7.2Q4 5 6.2 5L24.8 5Q27 5 27 7.2L27 20.8Q27 23 24.8 23L6.2 23Q4 23 4 20.8Z" fill="none" stroke-width="1" stroke="url(#__K__up)"/><g filter="url(#__K__hi)"><path fill="url(#__K__up)" d="M4 7.2Q4 5 6.2 5L24.8 5Q27 5 27 7.2L27 20.8Q27 23 24.8 23L6.2 23Q4 23 4 20.8Z"/></g><path d="M4 7.2Q4 5 6.2 5L24.8 5Q27 5 27 7.2L27 20.8Q27 23 24.8 23L6.2 23Q4 23 4 20.8Z" mask="url(#__K__m1)" fill="none" stroke-width="2" stroke="#22C55E"/>`
+    const FOLDER_ICON_MARKUP = `<defs><linearGradient id="__K__lo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#74DB9A"/><stop offset="0.943" stop-color="#5DD589"/><stop offset="0.943" stop-color="#1FB355"/><stop offset="1" stop-color="#7ADC9E"/></linearGradient><linearGradient id="__K__up" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#BEEECF"/><stop offset="0.933" stop-color="#9BE5B6"/><stop offset="0.933" stop-color="#67D791"/><stop offset="1" stop-color="#7ADC9E"/></linearGradient><filter id="__K__sh" x="-22" y="-22" width="66" height="66" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/><feOffset dy="2"/><feGaussianBlur stdDeviation="2"/><feComposite in2="hardAlpha" operator="out"/><feColorMatrix type="matrix" values="0 0 0 0 0.4118 0 0 0 0 0.8471 0 0 0 0 0.5725 0 0 0 0.21 0" result="col"/><feBlend in="col" in2="SourceGraphic" mode="normal" result="shadow"/><feBlend in="SourceGraphic" in2="shadow" mode="normal"/></filter><filter id="__K__hi" x="-22" y="-22" width="66" height="66" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="a"/><feOffset in="a" dy="0.7"/><feGaussianBlur stdDeviation="0.35"/><feComposite in2="a" operator="arithmetic" k2="-1" k3="1"/><feColorMatrix type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.5 0" result="hl"/><feBlend in="hl" in2="SourceGraphic" mode="overlay"/></filter><mask id="__K__m0" maskUnits="userSpaceOnUse" x="-40" y="-40" width="111" height="109"><rect x="-40" y="-40" width="111" height="109" fill="#fff"/><path d="M4 4.2Q4 2 6.2 2L9.8 2Q11.2 2 12.19 2.99L13.21 4.01Q14.2 5 15.6 5L24.8 5Q27 5 27 7.2L27 20.8Q27 23 24.8 23L6.2 23Q4 23 4 20.8Z" fill="#000"/></mask><mask id="__K__m1" maskUnits="userSpaceOnUse" x="-40" y="-40" width="111" height="109"><rect x="-40" y="-40" width="111" height="109" fill="#fff"/><path d="M4 7.2Q4 5 6.2 5L24.8 5Q27 5 27 7.2L27 20.8Q27 23 24.8 23L6.2 23Q4 23 4 20.8Z" fill="#000"/></mask></defs><path d="M4 4.2Q4 2 6.2 2L9.8 2Q11.2 2 12.19 2.99L13.21 4.01Q14.2 5 15.6 5L24.8 5Q27 5 27 7.2L27 20.8Q27 23 24.8 23L6.2 23Q4 23 4 20.8Z" fill="none" stroke-width="1" stroke="url(#__K__lo)"/><g filter="url(#__K__sh)"><path fill="url(#__K__lo)" d="M4 4.2Q4 2 6.2 2L9.8 2Q11.2 2 12.19 2.99L13.21 4.01Q14.2 5 15.6 5L24.8 5Q27 5 27 7.2L27 20.8Q27 23 24.8 23L6.2 23Q4 23 4 20.8Z"/></g><path d="M4 4.2Q4 2 6.2 2L9.8 2Q11.2 2 12.19 2.99L13.21 4.01Q14.2 5 15.6 5L24.8 5Q27 5 27 7.2L27 20.8Q27 23 24.8 23L6.2 23Q4 23 4 20.8Z" mask="url(#__K__m0)" fill="none" stroke-width="2" stroke="#22C55E"/><g class="tv-kubai-folder-card"><path d="M0 1Q0 0 1 0L16 0Q17 0 17 1L17 8Q17 9 16 9L1 9Q0 9 0 8Z" fill="#fff"/><path d="M5.5 2.3H11.5" stroke-width="1.6" fill="none" stroke-linecap="round" stroke="#C5F0D5"/></g><g class="tv-kubai-folder-front"><path d="M4 7.2Q4 5 6.2 5L24.8 5Q27 5 27 7.2L27 20.8Q27 23 24.8 23L6.2 23Q4 23 4 20.8Z" fill="none" stroke-width="1" stroke="url(#__K__up)"/><g filter="url(#__K__hi)"><path fill="url(#__K__up)" d="M4 7.2Q4 5 6.2 5L24.8 5Q27 5 27 7.2L27 20.8Q27 23 24.8 23L6.2 23Q4 23 4 20.8Z"/></g><path d="M4 7.2Q4 5 6.2 5L24.8 5Q27 5 27 7.2L27 20.8Q27 23 24.8 23L6.2 23Q4 23 4 20.8Z" mask="url(#__K__m1)" fill="none" stroke-width="2" stroke="#22C55E"/></g>`
 
     let folderIconSeq = 0
     const workspaceRow = '[data-row-key^="workspace:"]'
