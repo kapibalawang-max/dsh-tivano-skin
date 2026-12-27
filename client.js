@@ -1540,92 +1540,15 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
 `
 
 
-    const FOLDER_ICON_MARKUP = `<path data-n="body" d="M1.50439 3.11059C1.50439 2.55831 1.95211 2.1106 2.50439 2.1106H5.43389C5.67773 2.1106 5.91318 2.19969 6.09593 2.36113L7.71649 3.79265C7.89924 3.95409 8.1347 4.04319 8.3785 4.04319H13.4958C14.0481 4.04319 14.4958 4.4909 14.4958 5.04319V12.8894C14.4958 13.4417 14.0481 13.8894 13.4958 13.8894H2.50439C1.95211 13.8894 1.50439 13.4417 1.50439 12.8894V4.04319V3.11059Z" fill="none" stroke="currentColor" stroke-width="1" stroke-linejoin="round"/><g data-n="front"><path d="M2.55912 7.93683C2.67584 7.49906 3.0723 7.19446 3.52536 7.19446H13.6491C14.3061 7.19446 14.7846 7.81725 14.6153 8.45209L13.4411 12.856C13.3244 13.2938 12.9279 13.5984 12.4748 13.5984H2.35113C1.69411 13.5984 1.21562 12.9756 1.38489 12.3407L2.55912 7.93683Z" fill="currentColor" fill-opacity="0.16"/><path d="M2.55912 7.93683C2.67584 7.49906 3.0723 7.19446 3.52536 7.19446H13.6491C14.3061 7.19446 14.7846 7.81725 14.6153 8.45209L13.4411 12.856C13.3244 13.2938 12.9279 13.5984 12.4748 13.5984H2.35113C1.69411 13.5984 1.21562 12.9756 1.38489 12.3407L2.55912 7.93683Z" fill="none" stroke="currentColor" stroke-width="1" stroke-linejoin="round"/></g><path data-n="frontOpen" d="M2.07587 7.80774C2.25102 7.15128 2.84567 6.69455 3.52509 6.69446H13.6491C14.6346 6.69453 15.3522 7.62895 15.0983 8.58118L13.9245 12.9845C13.7494 13.6412 13.1539 14.0988 12.4743 14.0988H2.35126C1.36574 14.0988 0.648153 13.1643 0.902044 12.212L2.07587 7.80774Z" fill="none" stroke="currentColor" stroke-width="1" stroke-linejoin="round" opacity="0" style="display:none"/>`
+    const FOLDER_ICON_MARKUP = `<defs><linearGradient id="__K__lo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#74DB9A"/><stop offset="0.943" stop-color="#5DD589"/><stop offset="0.943" stop-color="#1FB355"/><stop offset="1" stop-color="#7ADC9E"/></linearGradient><linearGradient id="__K__up" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#BEEECF"/><stop offset="0.933" stop-color="#9BE5B6"/><stop offset="0.933" stop-color="#67D791"/><stop offset="1" stop-color="#7ADC9E"/></linearGradient><filter id="__K__sh" x="-22" y="-22" width="66" height="66" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/><feOffset dy="2"/><feGaussianBlur stdDeviation="2"/><feComposite in2="hardAlpha" operator="out"/><feColorMatrix type="matrix" values="0 0 0 0 0.4118 0 0 0 0 0.8471 0 0 0 0 0.5725 0 0 0 0.21 0" result="col"/><feBlend in="col" in2="SourceGraphic" mode="normal" result="shadow"/><feBlend in="SourceGraphic" in2="shadow" mode="normal"/></filter><filter id="__K__hi" x="-22" y="-22" width="66" height="66" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="a"/><feOffset in="a" dy="0.7"/><feGaussianBlur stdDeviation="0.35"/><feComposite in2="a" operator="arithmetic" k2="-1" k3="1"/><feColorMatrix type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.5 0" result="hl"/><feBlend in="hl" in2="SourceGraphic" mode="overlay"/></filter><mask id="__K__m0" maskUnits="userSpaceOnUse" x="-40" y="-40" width="111" height="109"><rect x="-40" y="-40" width="111" height="109" fill="#fff"/><path d="M4 4.2Q4 2 6.2 2L9.8 2Q11.2 2 12.19 2.99L13.21 4.01Q14.2 5 15.6 5L24.8 5Q27 5 27 7.2L27 20.8Q27 23 24.8 23L6.2 23Q4 23 4 20.8Z" fill="#000"/></mask><mask id="__K__m1" maskUnits="userSpaceOnUse" x="-40" y="-40" width="111" height="109"><rect x="-40" y="-40" width="111" height="109" fill="#fff"/><path d="M4 7.2Q4 5 6.2 5L24.8 5Q27 5 27 7.2L27 20.8Q27 23 24.8 23L6.2 23Q4 23 4 20.8Z" fill="#000"/></mask></defs><path d="M4 4.2Q4 2 6.2 2L9.8 2Q11.2 2 12.19 2.99L13.21 4.01Q14.2 5 15.6 5L24.8 5Q27 5 27 7.2L27 20.8Q27 23 24.8 23L6.2 23Q4 23 4 20.8Z" fill="none" stroke-width="1" stroke="url(#__K__lo)"/><g filter="url(#__K__sh)"><path fill="url(#__K__lo)" d="M4 4.2Q4 2 6.2 2L9.8 2Q11.2 2 12.19 2.99L13.21 4.01Q14.2 5 15.6 5L24.8 5Q27 5 27 7.2L27 20.8Q27 23 24.8 23L6.2 23Q4 23 4 20.8Z"/></g><path d="M4 4.2Q4 2 6.2 2L9.8 2Q11.2 2 12.19 2.99L13.21 4.01Q14.2 5 15.6 5L24.8 5Q27 5 27 7.2L27 20.8Q27 23 24.8 23L6.2 23Q4 23 4 20.8Z" mask="url(#__K__m0)" fill="none" stroke-width="2" stroke="#22C55E"/><path d="M4 7.2Q4 5 6.2 5L24.8 5Q27 5 27 7.2L27 20.8Q27 23 24.8 23L6.2 23Q4 23 4 20.8Z" fill="none" stroke-width="1" stroke="url(#__K__up)"/><g filter="url(#__K__hi)"><path fill="url(#__K__up)" d="M4 7.2Q4 5 6.2 5L24.8 5Q27 5 27 7.2L27 20.8Q27 23 24.8 23L6.2 23Q4 23 4 20.8Z"/></g><path d="M4 7.2Q4 5 6.2 5L24.8 5Q27 5 27 7.2L27 20.8Q27 23 24.8 23L6.2 23Q4 23 4 20.8Z" mask="url(#__K__m1)" fill="none" stroke-width="2" stroke="#22C55E"/>`
 
-    const FOLDER_BODY_CLOSED = "M1.50439 3.11059C1.50439 2.55831 1.95211 2.1106 2.50439 2.1106H5.43389C5.67773 2.1106 5.91318 2.19969 6.09593 2.36113L7.71649 3.79265C7.89924 3.95409 8.1347 4.04319 8.3785 4.04319H13.4958C14.0481 4.04319 14.4958 4.4909 14.4958 5.04319V12.8894C14.4958 13.4417 14.0481 13.8894 13.4958 13.8894H2.50439C1.95211 13.8894 1.50439 13.4417 1.50439 12.8894V4.04319V3.11059Z"
-    const FOLDER_BODY_OPEN = "M1.50439 3.11059C1.50439 2.55831 1.95211 2.1106 2.50439 2.1106H5.43389C5.67773 2.1106 5.91318 2.19969 6.09593 2.36113L7.71649 3.79265C7.89924 3.95409 8.1347 4.04319 8.3785 4.04319H13.4958C14.0481 4.04319 14.4958 4.4909 14.4958 5.04319V6.19446H1.50439V4.04319V3.11059Z"
-    const FOLDER_FRONT = "M2.55912 7.93683C2.67584 7.49906 3.0723 7.19446 3.52536 7.19446H13.6491C14.3061 7.19446 14.7846 7.81725 14.6153 8.45209L13.4411 12.856C13.3244 13.2938 12.9279 13.5984 12.4748 13.5984H2.35113C1.69411 13.5984 1.21562 12.9756 1.38489 12.3407L2.55912 7.93683Z"
-    const FOLDER_FRONT_OPEN = "M2.07587 7.80774C2.25102 7.15128 2.84567 6.69455 3.52509 6.69446H13.6491C14.6346 6.69453 15.3522 7.62895 15.0983 8.58118L13.9245 12.9845C13.7494 13.6412 13.1539 14.0988 12.4743 14.0988H2.35126C1.36574 14.0988 0.648153 13.1643 0.902044 12.212L2.07587 7.80774Z"
-    /* pose 0 = closed, 1 = open; folderDraw interpolates between the two states */
-    const FOLDER_POSES = { closed: 0, open: 1 }
     let folderIconSeq = 0
     const workspaceRow = '[data-row-key^="workspace:"]'
-
-    function folderRound(n) { return +n.toFixed(3) }
-
-    function folderDraw(svg, pose) {
-      const parts = svg.__tvFolderParts ??= {
-        body: svg.querySelector('[data-n="body"]'),
-        front: svg.querySelector('[data-n="front"]'),
-        frontOpen: svg.querySelector('[data-n="frontOpen"]'),
-      }
-      const at = Math.min(1, Math.max(0, pose))
-      const dy = (1 - at) * -1.24254
-      if (parts.body) parts.body.setAttribute('d', at >= 0.5 ? FOLDER_BODY_OPEN : FOLDER_BODY_CLOSED)
-      if (parts.front) {
-        parts.front.style.display = at >= 0.5 ? 'none' : ''
-        parts.front.setAttribute('transform', dy ? 'translate(0 ' + folderRound(dy) + ')' : '')
-      }
-      if (parts.frontOpen) {
-        parts.frontOpen.style.display = at >= 0.5 ? '' : 'none'
-        parts.frontOpen.setAttribute('opacity', at >= 0.5 ? 1 : 0)
-      }
-    }
-
-    function folderEase(t) {
-      const x1 = 0.22, y1 = 1, x2 = 0.36, y2 = 1
-      const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx
-      const cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by
-      const sampleX = u => ((ax * u + bx) * u + cx) * u
-      const sampleY = u => ((ay * u + by) * u + cy) * u
-      const slopeX = u => (3 * ax * u + 2 * bx) * u + cx
-      let u = t
-      for (let i = 0; i < 8; i++) {
-        const err = sampleX(u) - t
-        if (Math.abs(err) < 1e-5) break
-        const d = slopeX(u)
-        if (Math.abs(d) < 1e-6) break
-        u -= err / d
-      }
-      return sampleY(u)
-    }
-
-    function folderMix(a, b, t) {
-      return a + (b - a) * t
-    }
-
-    function folderAnimate(svg, open, instant) {
-      const target = open ? FOLDER_POSES.open : FOLDER_POSES.closed
-      if (svg.__tvFolderRaf) {
-        window.cancelAnimationFrame(svg.__tvFolderRaf)
-        svg.__tvFolderRaf = 0
-      }
-      const from = svg.__tvFolderPose || (open ? FOLDER_POSES.closed : FOLDER_POSES.open)
-      if (instant || motionReduced()) {
-        folderDraw(svg, target)
-        svg.__tvFolderPose = target
-        return
-      }
-      const start = performance.now()
-      const tick = now => {
-        const t = Math.min(1, (now - start) / 250)
-        const pose = folderMix(from, target, folderEase(t))
-        folderDraw(svg, pose)
-        svg.__tvFolderPose = pose
-        if (t < 1) {
-          svg.__tvFolderRaf = window.requestAnimationFrame(tick)
-        } else {
-          svg.__tvFolderPose = target
-          svg.__tvFolderRaf = 0
-        }
-      }
-      svg.__tvFolderRaf = window.requestAnimationFrame(tick)
-    }
 
     function createFolderIcon() {
       const id = 'tiv' + (++folderIconSeq).toString(36)
       const holder = document.createElement('template')
-      holder.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" fill="none" aria-hidden="true" class="kubai-icon kubai-icon-folder tv-kubai-folder">' +
+      holder.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="2 1 26 25" width="16" height="16" fill="none" aria-hidden="true" class="kubai-icon kubai-icon-folder tv-kubai-folder">' +
         FOLDER_ICON_MARKUP.replace(/__K__/g, id) + '</svg>'
       return holder.content.firstElementChild
     }
@@ -1636,20 +1559,8 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
         if (!row.isConnected) continue
         const folder = row.querySelector('[class*="_folder"]')
         if (!folder) continue
-        let icon = folder.querySelector(':scope > .tv-kubai-folder')
-        const expanded = row.getAttribute('aria-expanded') === 'true'
-        if (!icon) {
-          icon = createFolderIcon()
-          folder.appendChild(icon)
-          const pose = expanded ? FOLDER_POSES.open : FOLDER_POSES.closed
-          folderDraw(icon, pose)
-          icon.__tvFolderPose = pose
-          icon.__tvFolderOpen = expanded
-          continue
-        }
-        if (icon.__tvFolderOpen !== expanded) {
-          icon.__tvFolderOpen = expanded
-          folderAnimate(icon, expanded)
+        if (!folder.querySelector(':scope > .tv-kubai-folder')) {
+          folder.appendChild(createFolderIcon())
         }
       }
     }
@@ -3419,7 +3330,6 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
         heroWatch.disconnect()
         dirtyRows.clear()
         document.querySelectorAll('.tv-kubai-folder').forEach(el => {
-          if (el.__tvFolderRaf) window.cancelAnimationFrame(el.__tvFolderRaf)
           el.remove()
         })
         document.removeEventListener('contextmenu', onPanelContextMenu)
