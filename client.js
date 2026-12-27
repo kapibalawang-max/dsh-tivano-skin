@@ -6,7 +6,7 @@ window.__ModuleLoader__.load({
     const ATTR = 'data-tivano-skin'
     const STORE_KEY = 'dsh-tivano-skin:settings'
     const WALLPAPER_KEY = 'dsh-tivano-skin:wallpaper'
-    const DEFAULTS = { transparency: 0, appearance: 'system', accent: 'system', wallpaper: '', weather: true, idleDot: true, nav: true, width: 'default', motion: 'on', fontSize: 14, caret: 'default' }
+    const DEFAULTS = { transparency: 0, appearance: 'system', accent: 'system', wallpaper: '', weather: true, idleDot: true, dirColors: {}, nav: true, width: 'default', motion: 'on', fontSize: 14, caret: 'default' }
     const ACCENTS = [
       { id: 'system', name: '默认绿', light: 'rgb(106 170 82)', dark: 'rgb(135 181 89)' },
       { id: 'breeze', name: '牛油果', light: 'rgb(123 165 143)', dark: 'rgb(123 165 143)' },
@@ -59,6 +59,11 @@ window.__ModuleLoader__.load({
         if (merged.width !== 'default' && merged.width !== 'full') merged.width = 'default'
         if (merged.nav !== false) merged.nav = true
         if (merged.idleDot !== false) merged.idleDot = true
+        const rawDirColors = merged.dirColors && typeof merged.dirColors === 'object' && !Array.isArray(merged.dirColors) ? merged.dirColors : {}
+        merged.dirColors = {}
+        for (const key of Object.keys(rawDirColors)) {
+          if (typeof rawDirColors[key] === 'string' && ACCENTS.some(item => item.id === rawDirColors[key])) merged.dirColors[key] = rawDirColors[key]
+        }
         // Older settings stored the motion switch as a boolean.
         merged.motion = merged.motion === false || merged.motion === 'off' ? 'off' : 'on'
         merged.fontSize = clampFontSize(merged.fontSize)
@@ -162,9 +167,11 @@ ${ACCENTS.map(({ id, light, dark }) => {
   const l = onColors(light), d = onColors(dark)
   return `
 body[data-tivano-skin][data-tivano-accent="${id}"],
-body[data-tivano-skin] .tvp-swatch[data-accent="${id}"] { --tv-accent: ${light}; --tv-accent-on: ${l.on}; --tv-accent-fill: ${l.fill}; --tv-accent-hover: ${l.hover}; }
+body[data-tivano-skin] .tvp-swatch[data-accent="${id}"],
+body[data-tivano-skin] .tvp-dir-dot[data-accent="${id}"] { --tv-accent: ${light}; --tv-accent-on: ${l.on}; --tv-accent-fill: ${l.fill}; --tv-accent-hover: ${l.hover}; }
 body[data-tivano-skin][data-tivano-appearance="dark"][data-tivano-accent="${id}"],
-body[data-tivano-skin][data-tivano-appearance="dark"] .tvp-swatch[data-accent="${id}"] { --tv-accent: ${dark}; --tv-accent-on: ${d.on}; --tv-accent-fill: ${d.fill}; --tv-accent-hover: ${d.hover}; }
+body[data-tivano-skin][data-tivano-appearance="dark"] .tvp-swatch[data-accent="${id}"],
+body[data-tivano-skin][data-tivano-appearance="dark"] .tvp-dir-dot[data-accent="${id}"] { --tv-accent: ${dark}; --tv-accent-on: ${d.on}; --tv-accent-fill: ${d.fill}; --tv-accent-hover: ${d.hover}; }
 `
 }).join('')}
 
@@ -1239,6 +1246,68 @@ body[data-tivano-skin] .tvp-swatch[aria-checked="true"] {
   box-shadow: inset 0 0 0 0.5px rgb(0 0 0 / 0.12), 0 0 0 2px var(--tv-card), 0 0 0 3.5px var(--tv-accent);
 }
 body[data-tivano-skin] .tvp-swatch[aria-checked="true"] svg { opacity: 1; }
+
+/* 目录颜色 */
+body[data-tivano-skin] .tvp-dirs {
+  display: flex;
+  flex-direction: column;
+}
+body[data-tivano-skin] .tvp-dir {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 36px;
+  padding: 4px 0;
+  box-sizing: border-box;
+}
+body[data-tivano-skin] .tvp-dir + .tvp-dir {
+  border-top: 0.5px solid var(--tv-border);
+}
+body[data-tivano-skin] .tvp-dir-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-primary);
+}
+body[data-tivano-skin] .tvp-dir-colors {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+body[data-tivano-skin] .tvp-dir-auto {
+  height: 20px;
+  padding: 0 7px;
+  border: 0.5px solid var(--tv-border-strong);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  font: inherit;
+  font-size: 12px;
+  line-height: 19px;
+  cursor: pointer;
+}
+body[data-tivano-skin] .tvp-dir-auto[aria-checked="true"] {
+  background: var(--tv-layer-2);
+  color: var(--dsw-alias-label-primary);
+}
+body[data-tivano-skin] .tvp-dir-dot {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--tv-accent);
+  cursor: pointer;
+  box-shadow: inset 0 0 0 0.5px rgb(0 0 0 / 0.12);
+}
+body[data-tivano-skin] .tvp-dir-dot[aria-checked="true"] {
+  box-shadow: inset 0 0 0 0.5px rgb(0 0 0 / 0.12), 0 0 0 2px var(--tv-card), 0 0 0 3.5px var(--tv-accent);
+}
 
 /* wallpaper */
 body[data-tivano-skin] .tvp-wall { display: flex; align-items: center; gap: 14px; }
@@ -2329,6 +2398,7 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
         settings = candidate
         if ('motion' in next) syncMotion()
         if ('weather' in next) ensureWeather()
+        if ('dirColors' in next) scheduleFlatBadges()
         setState(settings)
         if ('appearance' in next || 'accent' in next || 'transparency' in next || 'nav' in next || 'idleDot' in next || 'width' in next || 'wallpaper' in next || 'motion' in next || 'fontSize' in next || 'caret' in next || preview) applyAll()
       }
@@ -2376,6 +2446,20 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
           'aria-pressed': value === id ? 'true' : 'false',
           onClick: () => onPick(id),
         }, text)))
+      let dirs = []
+      try {
+        const snap = workspacesService?.list?.getSnapshot?.()
+        const items = snap && Array.isArray(snap.items) ? snap.items : []
+        dirs = items
+          .map(item => ({ key: String(item.workspaceId || ''), name: (item.title || '').trim() || String(item.path || '') }))
+          .filter(item => item.key && item.name)
+      } catch {}
+      const setDirColor = (key, id) => {
+        const next = { ...(settings.dirColors && typeof settings.dirColors === 'object' ? settings.dirColors : {}) }
+        if (id) next[key] = id
+        else delete next[key]
+        patch({ dirColors: next })
+      }
       return h('div', { className: 'tvp' },
         h('h2', { className: 'tvp-title' }, 'Tivano'),
         error && h('div', { className: 'tvp-error', role: 'alert' }, error),
@@ -2485,6 +2569,31 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
               h('span', { className: 'tvp-name' }, '空闲圆点'),
               h('span', { className: 'tvp-desc' }, '空闲的会话前显示圆点')),
             seg('空闲圆点', [['on', '显示'], ['off', '隐藏']], state.idleDot !== false ? 'on' : 'off', id => patch({ idleDot: id === 'on' }))),
+          dirs.length > 0 && h('div', { className: 'tvp-row tvp-row-stack' },
+            h('div', { className: 'tvp-label' },
+              h('span', { className: 'tvp-name' }, '目录颜色'),
+              h('span', { className: 'tvp-desc' }, '单列表里目录短竖线的颜色')),
+            h('div', { className: 'tvp-dirs' },
+              dirs.map(dir => {
+                const current = (state.dirColors && state.dirColors[dir.key]) || ''
+                return h('div', { className: 'tvp-dir', key: dir.key },
+                  h('span', { className: 'tvp-dir-name', title: dir.name }, dir.name),
+                  h('div', { className: 'tvp-dir-colors', role: 'radiogroup', 'aria-label': dir.name + ' 的颜色' },
+                    h('button', {
+                      type: 'button', role: 'radio',
+                      'aria-checked': current === '' ? 'true' : 'false',
+                      className: 'tvp-dir-auto', title: '自动配色',
+                      onClick: () => setDirColor(dir.key, ''),
+                    }, '自动'),
+                    ACCENTS.map(accent => h('button', {
+                      key: accent.id, type: 'button', role: 'radio',
+                      'aria-checked': current === accent.id ? 'true' : 'false',
+                      'aria-label': accent.name, title: accent.name,
+                      className: 'tvp-dir-dot',
+                      'data-accent': accent.id,
+                      onClick: () => setDirColor(dir.key, accent.id),
+                    }))))
+              }))),
           h('div', { className: 'tvp-row' },
             h('div', { className: 'tvp-label' },
               h('span', { className: 'tvp-name' }, '侧栏天气窗'),
@@ -3319,13 +3428,17 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
       if (!name) return null
       const ch = Array.from(name)[0] || ''
       if (!ch) return null
-      return { ch: ch.toUpperCase(), seed: seed || name }
+      return { ch: ch.toUpperCase(), key: seed || name, seed: seed || name }
     }
 
-    function badgePalette(seed) {
-      let hash = 0
-      for (let i = 0; i < seed.length; i++) hash = (hash * 31 + seed.charCodeAt(i)) >>> 0
-      const accent = ACCENTS[hash % ACCENTS.length] || ACCENTS[0]
+    function badgePalette(key, seed) {
+      const custom = settings.dirColors && typeof settings.dirColors === 'object' ? settings.dirColors[key] : ''
+      let accent = custom ? ACCENTS.find(item => item.id === custom) : null
+      if (!accent) {
+        let hash = 0
+        for (let i = 0; i < seed.length; i++) hash = (hash * 31 + seed.charCodeAt(i)) >>> 0
+        accent = ACCENTS[hash % ACCENTS.length] || ACCENTS[0]
+      }
       const bg = resolveAppearance() === 'dark' ? accent.dark : accent.light
       const m = String(bg).match(/\d+(?:\.\d+)?/g) || []
       const c = m.slice(0, 3).map(Number)
@@ -3362,7 +3475,7 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
           badge.setAttribute('aria-hidden', 'true')
         }
         if (badge.textContent !== '') badge.textContent = ''
-        const colors = badgePalette(info.seed)
+        const colors = badgePalette(info.key, info.seed)
         if (badge.style.getPropertyValue('--tv-badge-bg') !== colors.bg) badge.style.setProperty('--tv-badge-bg', colors.bg)
         if (badge.style.getPropertyValue('--tv-badge-fg') !== colors.fg) badge.style.setProperty('--tv-badge-fg', colors.fg)
         if (row.firstElementChild !== badge) row.insertBefore(badge, row.firstChild)
