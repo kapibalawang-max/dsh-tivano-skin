@@ -6,7 +6,7 @@ window.__ModuleLoader__.load({
     const ATTR = 'data-tivano-skin'
     const STORE_KEY = 'dsh-tivano-skin:settings'
     const WALLPAPER_KEY = 'dsh-tivano-skin:wallpaper'
-    const DEFAULTS = { transparency: 0, appearance: 'system', accent: 'system', wallpaper: '', weather: true, nav: true, width: 'default', motion: 'on', fontSize: 14, caret: 'default' }
+    const DEFAULTS = { transparency: 0, appearance: 'system', accent: 'system', wallpaper: '', weather: true, idleDot: true, nav: true, width: 'default', motion: 'on', fontSize: 14, caret: 'default' }
     const ACCENTS = [
       { id: 'system', name: '默认绿', light: 'rgb(106 170 82)', dark: 'rgb(135 181 89)' },
       { id: 'breeze', name: '牛油果', light: 'rgb(123 165 143)', dark: 'rgb(123 165 143)' },
@@ -54,6 +54,7 @@ window.__ModuleLoader__.load({
         if (!ACCENTS.some(item => item.id === merged.accent)) merged.accent = 'system'
         if (merged.width !== 'default' && merged.width !== 'full') merged.width = 'default'
         if (merged.nav !== false) merged.nav = true
+        if (merged.idleDot !== false) merged.idleDot = true
         // Older settings stored the motion switch as a boolean.
         merged.motion = merged.motion === false || merged.motion === 'off' ? 'off' : 'on'
         merged.fontSize = clampFontSize(merged.fontSize)
@@ -638,6 +639,21 @@ body[data-tivano-skin] [class*="_sidebarCol"] [class*="_sessionRow"][aria-select
 
 body[data-tivano-skin] [class*="_sidebarCol"] [class*="_groupSection"] > [class*="_sessionRow"] {
   margin-left: 12px !important;
+}
+
+/* 空闲会话：标题前一个空心圆点，占用宿主保留的 16px 槽位。 */
+body[data-tivano-skin] [class*="_sidebarCol"] [class*="_sessionRow"] .tv-idle-dot {
+  display: block;
+  box-sizing: border-box;
+  width: 6px;
+  height: 6px;
+  border: 1px solid var(--tv-ink-3);
+  border-radius: 50%;
+  opacity: 0.6;
+}
+
+body[data-tivano-skin][data-tivano-idle-dot="off"] .tv-idle-dot {
+  display: none;
 }
 
 /* ---------- workspace folder icon: line folder matching the panel icons,
@@ -1676,6 +1692,10 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
       return null
     }
 
+    function IdleDot() {
+      return h('span', { className: 'tv-idle-dot', 'aria-hidden': 'true' })
+    }
+
     function cleanupWeatherVideo(video) {
       if (!video) return
       try {
@@ -2124,6 +2144,7 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
       if (appearanceChanged) body.setAttribute('data-tivano-appearance', appearance)
       setAttr('data-tivano-accent', settings.accent || 'system')
       setAttr('data-tivano-nav', settings.nav === false ? 'off' : 'on')
+      setAttr('data-tivano-idle-dot', settings.idleDot === false ? 'off' : 'on')
       setAttr('data-tivano-width', settings.width === 'full' ? 'full' : 'default')
       setAttr('data-tivano-motion', settings.motion)
       setAttr('data-tivano-font', String(clampFontSize(settings.fontSize)))
@@ -2268,7 +2289,7 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
         if ('motion' in next) syncMotion()
         if ('weather' in next) ensureWeather()
         setState(settings)
-        if ('appearance' in next || 'accent' in next || 'transparency' in next || 'nav' in next || 'width' in next || 'wallpaper' in next || 'motion' in next || 'fontSize' in next || 'caret' in next || preview) applyAll()
+        if ('appearance' in next || 'accent' in next || 'transparency' in next || 'nav' in next || 'idleDot' in next || 'width' in next || 'wallpaper' in next || 'motion' in next || 'fontSize' in next || 'caret' in next || preview) applyAll()
       }
       const pickWallpaper = async file => {
         const selection = ++selectionRef.current
@@ -2417,7 +2438,12 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
             seg('光标动效', [['default', '默认'], ['move', '移动时'], ['typing', '无论何时']], state.caret === 'typing' ? 'typing' : state.caret === 'move' ? 'move' : 'default', id => patch({ caret: id })))),
 
         h('section', { className: 'tvp-card' },
-          h('h3', { className: 'tvp-section-title' }, '天气窗'),
+          h('h3', { className: 'tvp-section-title' }, '侧栏'),
+          h('div', { className: 'tvp-row' },
+            h('div', { className: 'tvp-label' },
+              h('span', { className: 'tvp-name' }, '空闲圆点'),
+              h('span', { className: 'tvp-desc' }, '空闲的会话前显示圆点')),
+            seg('空闲圆点', [['on', '显示'], ['off', '隐藏']], state.idleDot !== false ? 'on' : 'off', id => patch({ idleDot: id === 'on' }))),
           h('div', { className: 'tvp-row' },
             h('div', { className: 'tvp-label' },
               h('span', { className: 'tvp-name' }, '侧栏天气窗'),
@@ -3414,6 +3440,7 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
           body.removeAttribute('data-tivano-appearance')
           body.removeAttribute('data-tivano-accent')
           body.removeAttribute('data-tivano-nav')
+          body.removeAttribute('data-tivano-idle-dot')
           body.removeAttribute('data-tivano-width')
           body.removeAttribute('data-tivano-motion')
           body.removeAttribute('data-tivano-font')
@@ -3434,6 +3461,9 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
           ctx.slots.inject('conversation.composer.dock', () => ctx.slots.register({
             name: 'conversation.composer.dock', id: 'dsh-tivano-weather', order: 18,
           }, WeatherStatus))
+          ctx.slots.inject('sidebar.session.row.leading', () => ctx.slots.register({
+            name: 'sidebar.session.row.leading', id: 'dsh-tivano-idle-dot', order: 18,
+          }, IdleDot))
           ctx.slots.inject('settings.section', () => ctx.slots.register({
             name: 'settings.section',
             id: 'dsh-tivano-skin',
