@@ -676,11 +676,6 @@ body[data-tivano-skin] [class*="_sidebarCol"] [class*="_flatList"] .tv-flat-badg
   margin-right: 5px;
   border-radius: 5px;
   background: var(--tv-badge-bg, var(--tv-accent-fill));
-  color: var(--tv-badge-fg, var(--tv-accent-on));
-  font-size: 10px;
-  font-weight: 600;
-  line-height: 1;
-  letter-spacing: 0;
 }
 
 /* ---------- workspace folder icon: line folder matching the panel icons,
@@ -3366,7 +3361,7 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
           badge.className = 'tv-flat-badge'
           badge.setAttribute('aria-hidden', 'true')
         }
-        if (badge.textContent !== info.ch) badge.textContent = info.ch
+        if (badge.textContent !== '') badge.textContent = ''
         const colors = badgePalette(info.seed)
         if (badge.style.getPropertyValue('--tv-badge-bg') !== colors.bg) badge.style.setProperty('--tv-badge-bg', colors.bg)
         if (badge.style.getPropertyValue('--tv-badge-fg') !== colors.fg) badge.style.setProperty('--tv-badge-fg', colors.fg)
