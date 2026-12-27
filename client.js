@@ -95,7 +95,7 @@ body[data-tivano-skin] {
   --tv-selection: color-mix(in srgb, var(--tv-accent) 26%, transparent);
   --tv-glass: rgb(0 0 0 / 0.045);
   --tv-glass-hover: rgb(0 0 0 / 0.08);
-  --tv-glass-composer-bg: linear-gradient(180deg, rgb(255 255 255 / 0.38), rgb(255 255 255 / 0.22));
+  --tv-glass-composer-bg: var(--tv-input);
   --tv-glass-rim-top: rgb(255 255 255 / 0.85);
   --tv-glass-rim-mid: rgb(15 23 42 / 0.08);
   --tv-glass-rim-bottom: rgb(15 23 42 / 0.12);
@@ -130,7 +130,7 @@ body[data-tivano-skin][data-tivano-appearance="dark"] {
   --tv-selection: color-mix(in srgb, var(--tv-accent) 34%, transparent);
   --tv-glass: rgb(255 255 255 / 0.06);
   --tv-glass-hover: rgb(255 255 255 / 0.1);
-  --tv-glass-composer-bg: linear-gradient(180deg, rgb(255 255 255 / 0.12), rgb(255 255 255 / 0.06));
+  --tv-glass-composer-bg: var(--tv-input);
   --tv-glass-rim-top: rgb(255 255 255 / 0.24);
   --tv-glass-rim-mid: rgb(255 255 255 / 0.08);
   --tv-glass-rim-bottom: rgb(255 255 255 / 0.07);
@@ -367,7 +367,7 @@ body[data-tivano-skin] [data-phase]:has(> header > [data-conversation-header-lea
   }
 }
 
-/* ---------- composer: transparent glass card ---------- */
+/* ---------- composer: solid card ---------- */
 body[data-tivano-skin] [data-composer-seat] {
   background: transparent !important;
   background-image: none !important;
@@ -376,8 +376,8 @@ body[data-tivano-skin] [data-composer-seat] {
 body[data-tivano-skin] [data-composer-card] {
   position: relative !important;
   background: var(--tv-glass-composer-bg) !important;
-  -webkit-backdrop-filter: blur(20px) saturate(1.5) brightness(1.02) !important;
-  backdrop-filter: blur(20px) saturate(1.5) brightness(1.02) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
   border: 0 !important;
   border-radius: 26px !important;
   box-shadow: var(--tv-glass-composer-shadow) !important;
@@ -389,14 +389,12 @@ body[data-tivano-skin] [data-composer-card]:focus-within {
   outline: none !important;
 }
 
-/* Over a wallpaper the pale glass was too thin to read against bright
- * areas, so the composer gets a much denser ground there. The sidebar
- * card intentionally stays translucent. */
+/* Over a wallpaper the composer gets a solid ground so text stays readable. */
 body[data-tivano-skin][data-tivano-wallpaper="on"] [data-composer-card] {
-  background: linear-gradient(180deg, rgb(255 255 255 / 0.82), rgb(255 255 255 / 0.72)) !important;
+  background: rgb(255 255 255) !important;
 }
 body[data-tivano-skin][data-tivano-wallpaper="on"][data-tivano-appearance="dark"] [data-composer-card] {
-  background: linear-gradient(180deg, rgb(23 23 23 / 0.88), rgb(23 23 23 / 0.80)) !important;
+  background: rgb(23 23 23) !important;
 }
 
 /* ---------- composer input line: slightly tighter ---------- */
