@@ -671,11 +671,12 @@ body[data-tivano-skin] [class*="_sidebarCol"] [class*="_flatList"] .tv-flat-badg
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  width: 14px;
-  height: 14px;
-  margin-right: 5px;
-  border-radius: 5px;
-  background: var(--tv-badge-bg, var(--tv-accent-fill));
+  width: 12px;
+  height: 12px;
+  margin-right: 6px;
+  border-radius: 4px;
+  border: 1px solid color-mix(in srgb, var(--tv-badge-bg, var(--tv-accent)) 75%, transparent);
+  background: color-mix(in srgb, var(--tv-badge-bg, var(--tv-accent)) 20%, transparent);
 }
 
 /* ---------- workspace folder icon: line folder matching the panel icons,
