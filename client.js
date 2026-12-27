@@ -28,6 +28,10 @@ window.__ModuleLoader__.load({
     let wallpaperAttempt = 0
     let caretMode = 'default'
     let caretResync = null
+    let workspacesService = null
+    let sessionsService = null
+    let flatBadgeUnsub = null
+    let flatBadgeFrame = 0
 
     function clampFontSize(value) {
       const raw = typeof value === 'string' ? value.trim() : value
@@ -658,6 +662,25 @@ body[data-tivano-skin] [class*="_sidebarCol"] [class*="_sessionRow"] [class*="_s
 
 body[data-tivano-skin][data-tivano-idle-dot="off"] .tv-idle-dot {
   display: none;
+}
+
+/* 单列表模式：会话行最前面显示所属目录的首字徽标。 */
+body[data-tivano-skin] [class*="_sidebarCol"] [class*="_flatList"] .tv-flat-badge {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  margin-right: 6px;
+  border-radius: 5px;
+  background: var(--tv-accent-fill);
+  color: var(--tv-accent-on);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0;
 }
 
 /* ---------- workspace folder icon: line folder matching the panel icons,
@@ -3273,6 +3296,62 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
       fontTracked.clear()
     }
 
+    function workspaceBadgeChar(sessionId) {
+      let name = ''
+      try {
+        const snap = workspacesService?.list?.getSnapshot?.()
+        const items = snap && Array.isArray(snap.items) ? snap.items : []
+        const ws = items.find(item => Array.isArray(item.sessionIds) && item.sessionIds.includes(sessionId))
+        if (ws) name = (ws.title || '').trim() || String(ws.path || '')
+      } catch {}
+      if (!name) {
+        try {
+          const summary = sessionsService?.list?.getSnapshot?.()?.byId?.[sessionId]
+          const cwd = summary && (summary.cwd || summary.projectionValues?.workingDirectory)
+          if (cwd) name = String(cwd).split(/[\\/]/).filter(Boolean).pop() || ''
+        } catch {}
+      }
+      if (!name) return ''
+      const ch = Array.from(name)[0] || ''
+      return ch.toUpperCase()
+    }
+
+    function syncFlatBadges() {
+      const body = document.body
+      if (!body || !body.hasAttribute(ATTR)) return
+      const flat = document.querySelector('[class*="_sidebarCol"] [class*="_flatList"]')
+      const rows = document.querySelectorAll('[class*="_sidebarCol"] [data-row-key^="session:"]')
+      for (const row of rows) {
+        const existing = row.querySelector(':scope > .tv-flat-badge')
+        if (!flat || !flat.contains(row)) {
+          if (existing) existing.remove()
+          continue
+        }
+        const key = row.getAttribute('data-row-key') || ''
+        const ch = workspaceBadgeChar(key.slice('session:'.length))
+        if (!ch) {
+          if (existing) existing.remove()
+          continue
+        }
+        let badge = existing
+        if (!badge) {
+          badge = document.createElement('span')
+          badge.className = 'tv-flat-badge'
+          badge.setAttribute('aria-hidden', 'true')
+        }
+        if (badge.textContent !== ch) badge.textContent = ch
+        if (row.firstElementChild !== badge) row.insertBefore(badge, row.firstChild)
+      }
+    }
+
+    function scheduleFlatBadges() {
+      if (!skinMounted || flatBadgeFrame) return
+      flatBadgeFrame = window.requestAnimationFrame(() => {
+        flatBadgeFrame = 0
+        syncFlatBadges()
+      })
+    }
+
     function mount() {
       if (typeof document === 'undefined' || document.head === null) return () => {}
       skinMounted = true
@@ -3283,6 +3362,9 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
       const mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null
       const onMq = () => { if (settings.appearance === 'system') applyAll() }
       try { mq?.addEventListener('change', onMq) } catch {}
+      try {
+        if (workspacesService?.list?.subscribe) flatBadgeUnsub = workspacesService.list.subscribe(scheduleFlatBadges)
+      } catch { flatBadgeUnsub = null }
       const caret = installCaretMotion(() => caretMode)
       caretResync = caret.resync
       applyBody()
@@ -3337,10 +3419,14 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
       const WEATHER = 1, PANELS = 2, COMPOSER = 4, STATS = 8
       let layoutFrame = 0
       let layoutDirty = 0
+      let badgeDirty = true
       const runLayout = () => {
         layoutFrame = 0
         const flags = layoutDirty
+        const syncBadges = badgeDirty
         layoutDirty = 0
+        badgeDirty = false
+        if (syncBadges) syncFlatBadges()
         if (flags & WEATHER) ensureWeather()
         if (flags & PANELS) syncPanelTabs()
         if (dirtyRows.size) {
@@ -3368,6 +3454,7 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
       const layout = new MutationObserver(records => {
         for (const record of records) {
           const target = record.target
+          if (target instanceof Element && target.closest('[class*="_sidebarCol"]')) badgeDirty = true
           if (record.type === 'attributes') {
             if (record.attributeName === 'data-conversation-session') layoutDirty |= WEATHER
             else if (record.attributeName === 'aria-expanded') {
@@ -3392,7 +3479,7 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
           scanParts(record.addedNodes)
           scanParts(record.removedNodes)
         }
-        if ((layoutDirty || dirtyRows.size) && !layoutFrame) layoutFrame = window.requestAnimationFrame(runLayout)
+        if ((layoutDirty || dirtyRows.size || badgeDirty) && !layoutFrame) layoutFrame = window.requestAnimationFrame(runLayout)
       })
       layout.observe(document.body, { subtree: true, childList: true, attributeFilter: ['data-conversation-session', 'aria-label', 'aria-expanded'] })
       const HERO_HEADLINE = '今天想做点什么？'
@@ -3445,6 +3532,11 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
         window.clearTimeout(weatherTimer)
         ++weatherAnimSeq
         weatherSessions.clear()
+        try { flatBadgeUnsub?.() } catch {}
+        flatBadgeUnsub = null
+        if (flatBadgeFrame) window.cancelAnimationFrame(flatBadgeFrame)
+        flatBadgeFrame = 0
+        document.querySelectorAll('.tv-flat-badge').forEach(el => el.remove())
         clearComposerStats()
         try { mq?.removeEventListener('change', onMq) } catch {}
         stopWeatherVideos()
@@ -3474,8 +3566,10 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
     }
 
     return {
-      inject: ['slots'],
+      inject: ['slots', 'workspaces', 'sessions'],
       apply(ctx) {
+        try { workspacesService = ctx.get('workspaces') || null } catch {}
+        try { sessionsService = ctx.get('sessions') || null } catch {}
         ctx.effect(mount)
         if (ctx.slots?.inject) {
           ctx.slots.inject('conversation.composer.dock', () => ctx.slots.register({
