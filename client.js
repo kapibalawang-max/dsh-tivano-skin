@@ -677,7 +677,7 @@ body[data-tivano-skin] [class*="_sidebarCol"] [class*="_flatList"] .tv-flat-badg
   border-radius: 4px;
   background: var(--tv-badge-bg, var(--tv-accent-fill));
   color: var(--tv-badge-fg, var(--tv-accent-on));
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 600;
   line-height: 1;
   letter-spacing: 0;
