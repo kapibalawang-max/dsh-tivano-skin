@@ -33,6 +33,10 @@ window.__ModuleLoader__.load({
     let sessionsService = null
     let flatBadgeUnsub = null
     let flatBadgeFrame = 0
+    // Shell anchors every view shares, checked live when the settings page renders.
+    // Composer anchors are view-specific (absent on panel pages and during startup),
+    // so probing them once at mount produced false "host updated" warnings.
+    const COMPAT_ANCHORS = ['[class*="_frame"]', '[class*="_sidebarCol"]']
 
     function clampFontSize(value) {
       const raw = typeof value === 'string' ? value.trim() : value
@@ -670,7 +674,7 @@ body[data-tivano-skin] [class*="_sidebarCol"] [class*="_sessionRow"] [class*="_s
   color: var(--tv-accent);
 }
 
-body[data-tivano-skin][data-tivano-idle-dot="off"] .tv-idle-dot {
+body[data-tivano-skin][data-tivano-idle-dot="off"] [class*="_sidebarCol"] [class*="_sessionRow"] .tv-idle-dot {
   display: none;
 }
 
@@ -1641,16 +1645,16 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
 
 /* 光标动效：隐藏系统插入符，自己画一根并滑动到新位置；颜色跟强调色。
    只有脚本真画出一根之后才写按掉标记，所以画不出来时系统光标还在。 */
-[data-composer-input][data-tv-caret],
-[data-composer-seat] textarea[data-tv-caret] {
+body[data-tivano-skin] [data-composer-input][data-tv-caret],
+body[data-tivano-skin] [data-composer-seat] textarea[data-tv-caret] {
   caret-color: transparent;
 }
 
-[data-tv-caret-host] {
+body[data-tivano-skin] [data-tv-caret-host] {
   position: relative;
 }
 
-[data-tv-caret-layer][data-tv-caret-layer] {
+body[data-tivano-skin] [data-tv-caret-layer][data-tv-caret-layer] {
   position: absolute;
   top: 0;
   left: 0;
@@ -1672,7 +1676,7 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
   animation: tv-caret-blink 1s step-end infinite;
 }
 
-[data-tv-caret-layer][data-tv-caret-layer][data-tv-caret-visible] {
+body[data-tivano-skin] [data-tv-caret-layer][data-tv-caret-layer][data-tv-caret-visible] {
   visibility: visible;
 }
 
@@ -1681,7 +1685,7 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-tv-caret-layer][data-tv-caret-layer] {
+  body[data-tivano-skin] [data-tv-caret-layer][data-tv-caret-layer] {
     transition: none;
     animation: none;
   }
@@ -2526,9 +2530,14 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
           'aria-pressed': value === id ? 'true' : 'false',
           onClick: () => onPick(id),
         }, text)))
+      const compatMissing = typeof document === 'undefined'
+        ? ''
+        : COMPAT_ANCHORS.find(sel => !document.querySelector(sel)) || ''
       return h('div', { className: 'tvp' },
         h('h2', { className: 'tvp-title' }, 'Tivano'),
         error && h('div', { className: 'tvp-error', role: 'alert' }, error),
+        !error && compatMissing && h('div', { className: 'tvp-error', role: 'alert' },
+          '未检测到当前 DSH 界面锚点（' + compatMissing + '）。DSH 更新后布局可能失效，请更新 Tivano 或在仓库反馈并附 DSH 版本。'),
         h('section', { className: 'tvp-card' },
           h('h3', { className: 'tvp-section-title' }, '窗口'),
           h('div', { className: 'tvp-row' },
@@ -3649,15 +3658,21 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
       })
       layout.observe(document.body, { subtree: true, childList: true, attributeFilter: ['data-conversation-session', 'aria-label', 'aria-expanded'] })
       const HERO_HEADLINE = '今天想做点什么？'
-      const heroText = new WeakMap()
+      // span -> the host text we replaced, so unmount can give the original back.
+      // A span absent from this map was never touched; a span whose current text
+      // differs from HERO_HEADLINE was rewritten by the host, so we stand down.
+      const heroOriginals = new Map()
       const syncHeroLine = () => {
         for (const el of document.querySelectorAll('[class$="_titleGroup"]')) {
           const span = el.firstElementChild
           if (span === null) continue
-          const seen = heroText.get(span)
-          if (seen === HERO_HEADLINE) continue
-          if (seen !== undefined && span.textContent !== seen) continue
-          heroText.set(span, HERO_HEADLINE)
+          if (heroOriginals.has(span)) {
+            if (span.textContent === HERO_HEADLINE) continue
+            heroOriginals.delete(span)
+            continue
+          }
+          if (span.textContent === HERO_HEADLINE) continue
+          heroOriginals.set(span, span.textContent)
           span.textContent = HERO_HEADLINE
         }
       }
@@ -3669,6 +3684,10 @@ body[data-tivano-skin] [data-plugin-panel] .dmp-modal-backdrop .dmp-btn:disabled
         ++wallpaperAttempt
         layout.disconnect()
         heroWatch.disconnect()
+        for (const [span, original] of heroOriginals) {
+          if (span.isConnected && span.textContent === HERO_HEADLINE) span.textContent = original
+        }
+        heroOriginals.clear()
         dirtyRows.clear()
         document.querySelectorAll('.tv-kubai-folder').forEach(el => {
           el.remove()
